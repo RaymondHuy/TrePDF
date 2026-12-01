@@ -22,27 +22,27 @@ import zipfile
 from macos_compat import verify_binary, version_tuple
 
 
-PDFIUM_VERSION = "157.0.8100.0"
-PDFIUM_BASE = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8100/"
+PDFIUM_VERSION = "160.0.8193.0"
+PDFIUM_BASE = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8193/"
 PDFIUM_PACKAGES = {
     "windows-x64": (
         "pdfium-v8-win-x64.tgz",
-        "10a926574aa43ef673ba1a89bc64c559307ab541ca6169299d77797a8472dd7b",
+        "54417c9d6dd95bb3ece1afe752201e976b4156db1b4e82657bffc1592df12778",
     ),
     "macos-arm64": (
         "pdfium-v8-mac-arm64.tgz",
-        "6923e58ecb8dc332c01667efbbde258a71385fc3ef736bea4204b87c4d14a83c",
+        "83406f773bba98a9edeb42babf70c3f1056e1047536810314e0277f5d1ebf92a",
     ),
     "macos-x64": (
         "pdfium-v8-mac-x64.tgz",
-        "486260d6f3cf9f3daffcb9f30fd9c49f421da9b3ba78bf26ca1e9f745e01076e",
+        "9dc9d4db0648253bf5e517a25f18df4653971bf6ad768437f7886d81ba643033",
     ),
     "linux-x64": (
         "pdfium-v8-linux-x64.tgz",
-        "78a68e46d871a52599c98af31a30a433f5441e670c03bba1f6b7a8444d645782",
+        "df6c08b35000f99d01b03bdcffdf2c80cf3300f5cf4f52151debd4cdfd6182a2",
     ),
 }
-# PDFium 157 requires macOS 13. The compatibility jobs use this verified
+# PDFium 160 requires macOS 13. The compatibility jobs use this verified
 # macOS 12 build with the same public APIs needed by TrePDF.
 PDFIUM_MACOS12_VERSION = "151.0.7920.0"
 PDFIUM_MACOS12_BASE = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F7920/"

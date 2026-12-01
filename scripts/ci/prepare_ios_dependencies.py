@@ -26,11 +26,11 @@ from prepare_dependencies import (
 PDFIUM_PACKAGES = {
     "ios-device-arm64": (
         "iphoneos", "pdfium-ios-device-arm64.tgz",
-        "9bd1a444edab9f9610cd15beb30af0fa2c18357317117da2e9c292543a267139",
+        "463c9e5bde4d57c5cb350633cc09e47f97ecdda7d426069cfa4c3e46359f91d8",
     ),
     "ios-simulator-arm64": (
         "iphonesimulator", "pdfium-ios-simulator-arm64.tgz",
-        "b66dcd38508cb39fbd76fbf8cf9210feddb8960653bfbaf2e670592fc799d119",
+        "1ca4caef1d2d62df5f3743085745bee3bb4101d9643a14291755737e184f6d7e",
     ),
 }
 JPEG_VERSION = "3.1.2"

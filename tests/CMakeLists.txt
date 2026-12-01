@@ -1,3 +1,8 @@
+if(APPLE AND NOT IOS)
+    # PDFium 160 uses @rpath for the dylib copied beside each test executable.
+    list(APPEND CMAKE_BUILD_RPATH "@loader_path")
+endif()
+
 qt_add_executable(trepdf_edit_controller_tests
     tst_PDFEditController.cpp
     tst_PlatformComponents.cpp

@@ -59,7 +59,7 @@ class MacOSCompatibilityTests(unittest.TestCase):
 
     def test_pdfium_selection_preserves_current_platforms(self):
         for platform in ("macos-arm64", "macos-x64"):
-            for minimum, expected in (("12.0", "151.0.7920.0"), ("13.0", "157.0.8100.0"), ("14.4", "157.0.8100.0")):
+            for minimum, expected in (("12.0", "151.0.7920.0"), ("13.0", "160.0.8193.0"), ("14.4", "160.0.8193.0")):
                 with self.subTest(platform=platform, minimum=minimum), \
                         patch.dict(os.environ, {"MACOS_DEPLOYMENT_TARGET": minimum}):
                     version, base, name, digest = dependencies.pdfium_package(platform)

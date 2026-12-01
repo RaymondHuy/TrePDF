@@ -11,12 +11,12 @@ from prepare_dependencies import (
 )
 
 
-PDFIUM_WEB_SHA256 = "0d68fef9aca2c69f20717c697f90f4fcb7d66a7a30307ad527769d18707394c8"
+PDFIUM_WEB_SHA256 = "52c8ff3dcc065439e3eb39244f25cec554768a4537a882adc42381c23475ade5"
 
 
 def prepare(directory: Path) -> Path:
     archive = download(PDFIUM_BASE + "pdfium-wasm.tgz", PDFIUM_WEB_SHA256,
-                       directory / "downloads")
+                       directory / "downloads" / f"pdfium-{PDFIUM_VERSION}")
     prefix = directory / "pdfium"
     extract(archive, prefix)
     version_fields = dict(line.split("=", 1) for line in
