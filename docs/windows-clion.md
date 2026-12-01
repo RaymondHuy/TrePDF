@@ -65,8 +65,8 @@ zlib must match the toolchain above.
 
 The downloaded packages and SHA-256 hashes are:
 
-- [PDFium 157.0.8100.0, Windows x64 with V8/XFA](https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8100/pdfium-v8-win-x64.tgz):
-  `10a926574aa43ef673ba1a89bc64c559307ab541ca6169299d77797a8472dd7b`
+- [PDFium 160.0.8193.0, Windows x64 with V8/XFA](https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8193/pdfium-v8-win-x64.tgz):
+  `54417c9d6dd95bb3ece1afe752201e976b4156db1b4e82657bffc1592df12778`
 - [qpdf 12.4.1, MinGW x64](https://github.com/qpdf/qpdf/releases/download/v12.4.1/qpdf-12.4.1-mingw64.zip):
   `6a47eeddc8ff712a6e003314daae25569402c6e904ba82b7b9181d7b0301b689`
 

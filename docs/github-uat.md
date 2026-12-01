@@ -179,12 +179,12 @@ Local builds keep the default `0.1.0` unless `-DTREPDF_VERSION=...` is supplied.
 ## Dependencies and packaging
 
 [`prepare_dependencies.py`](../scripts/ci/prepare_dependencies.py) requires
-Python 3.12 or newer. It downloads PDFium 157.0.8100.0 for current platforms,
+Python 3.12 or newer. It downloads PDFium 160.0.8193.0 for current platforms,
 or the checksum-pinned **151.0.7920.0** V8 package for macOS 12 targets.
 Both ARM64 and Intel compatibility libraries were checked for a 12.0 Mach-O
 deployment target and the public APIs used by TrePDF. The older PDFium pin is
 confined to these compatibility jobs; do not downgrade current builds.
-Every download is SHA-256 verified. Desktop and iOS downloads use `downloads/pdfium-<version>/`
+Every download is SHA-256 verified. Desktop, iOS and web PDFium downloads use `downloads/pdfium-<version>/`
 so cached archives from an earlier release do not block an upgrade.
 qpdf 12.4.1 uses the checked-in macOS ARM64 package for targets 13+, the official
 MSVC package on Windows, and a source build on Linux, Intel macOS and ARM64
