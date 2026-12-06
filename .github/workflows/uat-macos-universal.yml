@@ -46,7 +46,7 @@ jobs:
     with:
       version: ${{ inputs.version }}
       variant: qt6.11
-      qt-version: '6.11.0'
+      qt-version: '6.11.3'
       macos-target: '13.0'
     secrets: *macos-signing
 
