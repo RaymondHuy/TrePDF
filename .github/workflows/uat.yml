@@ -39,7 +39,7 @@ jobs:
             variant: qt6.11
             os: macos-15
             qt-arch: clang_64
-            qt-version: '6.11.0'
+            qt-version: '6.11.3'
             macos-arch: arm64
             macos-target: '13.0'
           - platform: macos-arm64
