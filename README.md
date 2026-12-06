@@ -80,7 +80,7 @@ and verify Apple notarization before uploading the DMG and ZIP.
 - Git, CMake **3.21+**, and a C++23-capable compiler and standard library.
 - A matching **Qt 6.8+** desktop kit with QML, Quick, Quick Controls 2,
   Network, and LinguistTools. Install Qt Test for tests and Qt Svg for runtime
-  deployment. The current desktop workflows use Qt 6.12.0, plus Qt 6.11.0
+  deployment. The current desktop workflows use Qt 6.12.0, plus Qt 6.11.3
   macOS variants, and compatibility builds with Qt 6.8.3; their
   module lists are in the workflow files.
 - Ninja for the commands below.

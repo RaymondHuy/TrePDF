@@ -44,13 +44,13 @@ native dependencies are prepared on GitHub, with no local build required:
 | --- | --- | --- | --- | --- |
 | `Tre PDF UAT` | `windows-x64` | `windows-2022` | MSVC 2022 x64, Qt 6.12.0 | Application-folder artifact, launch `bin/Tre PDF.exe` |
 | `Tre PDF UAT` | `macos-arm64` | `macos-15` | Apple Clang, Qt 6.12.0 | `.dmg` and `.zip` |
-| `Tre PDF UAT` | `macos-arm64-qt6.11` | `macos-15` | Apple Clang, Qt 6.11.0 | `.dmg` and `.zip` |
+| `Tre PDF UAT` | `macos-arm64-qt6.11` | `macos-15` | Apple Clang, Qt 6.11.3 | `.dmg` and `.zip` |
 | `Tre PDF UAT` | `macos-arm64-qt6.8` | `macos-15` | Apple Clang, Qt 6.8.3 | `.dmg` and `.zip` |
 | `Tre PDF UAT - macOS Intel` | `macos-x64` | `macos-15-intel` | Apple Clang x86_64, Qt 6.12.0 | `.dmg` and `.zip` |
-| `Tre PDF UAT - macOS Intel` | `macos-x64-qt6.11` | `macos-15-intel` | Apple Clang x86_64, Qt 6.11.0 | `.dmg` and `.zip` |
+| `Tre PDF UAT - macOS Intel` | `macos-x64-qt6.11` | `macos-15-intel` | Apple Clang x86_64, Qt 6.11.3 | `.dmg` and `.zip` |
 | `Tre PDF UAT - macOS Intel` | `macos-x64-qt6.8` | `macos-15-intel` | Apple Clang x86_64, Qt 6.8.3 | `.dmg` and `.zip` |
 | `Tre PDF UAT - macOS Universal` | `macos-universal-qt6.12` | `macos-15` and `macos-15-intel` | Qt 6.12.0, macOS 14.4+ | Universal `.dmg` and `.zip` |
-| `Tre PDF UAT - macOS Universal` | `macos-universal-qt6.11` | `macos-15` and `macos-15-intel` | Qt 6.11.0, macOS 13.0+ | Universal `.dmg` and `.zip` |
+| `Tre PDF UAT - macOS Universal` | `macos-universal-qt6.11` | `macos-15` and `macos-15-intel` | Qt 6.11.3, macOS 13.0+ | Universal `.dmg` and `.zip` |
 | `Tre PDF UAT - macOS Universal` | `macos-universal-qt6.8` | `macos-15` and `macos-15-intel` | Qt 6.8.3, macOS 12.0+ | Universal `.dmg` and `.zip` |
 | `Tre PDF UAT` | `linux-x64` | `ubuntu-24.04` | GCC, Qt 6.12.0 | `.tar.gz`, run `./TrePDF.sh` |
 
