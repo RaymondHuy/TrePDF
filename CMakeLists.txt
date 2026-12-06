@@ -193,8 +193,12 @@ if(WIN32 OR (APPLE AND NOT IOS))
     set_target_properties(trepdf PROPERTIES OUTPUT_NAME "${TREPDF_DESKTOP_APP_NAME}")
 endif()
 
+set(TREPDF_DEFAULT_UI_LANGUAGE "vi")
 if(APPLE AND NOT IOS)
-    option(TREPDF_MAC_APP_STORE "Deploy Qt plugins suitable for the Mac App Store" OFF)
+    option(TREPDF_MAC_APP_STORE "Build TrePDF for the Mac App Store" OFF)
+    if(TREPDF_MAC_APP_STORE)
+        set(TREPDF_DEFAULT_UI_LANGUAGE "en")
+    endif()
     set(TREPDF_MACOS_BUNDLE_ID "com.trebase.trepdf")
     set(TREPDF_MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/assets/branding/TrePDF.icns")
     set_source_files_properties("${TREPDF_MACOS_ICON}" PROPERTIES
@@ -228,6 +232,10 @@ elseif(WIN32)
     endif()
     target_sources(trepdf PRIVATE $<TARGET_OBJECTS:trepdf_windows_resources>)
 endif()
+
+set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    TREPDF_DEFAULT_UI_LANGUAGE="${TREPDF_DEFAULT_UI_LANGUAGE}"
+)
 
 if(WIN32)
     set(TREPDF_EDIT_OVERLAY_QML src/Components/Windows/EditOverlay.qml)

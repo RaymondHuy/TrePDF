@@ -211,7 +211,8 @@ boundaries when adding features; see [Contributing](CONTRIBUTING.md#work-in-the-
 
 ## Localization
 
-The desktop UI defaults to Vietnamese. Choose **Settings → Language** to switch
+The Mac App Store build defaults to English. Other desktop builds default to Vietnamese.
+Choose **Settings → Language** to switch
 between **Tiếng Việt**, **English**, **Hrvatski**, **ไทย**, **Français**,
 **Deutsch**, **Español**, **Português (Brasil)**, **日本語**, **简体中文**,
 **한국어**, and **Bahasa Indonesia** immediately. TrePDF remembers the selection

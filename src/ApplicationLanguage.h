@@ -14,7 +14,7 @@ inline QString supportedLanguage(const QString &language)
                                        QStringLiteral("es"), QStringLiteral("pt_BR"),
                                        QStringLiteral("ja"), QStringLiteral("zh_CN"),
                                        QStringLiteral("ko"), QStringLiteral("id")};
-    return languages.contains(language) ? language : QStringLiteral("vi");
+    return languages.contains(language) ? language : QStringLiteral(TREPDF_DEFAULT_UI_LANGUAGE);
 }
 
 inline void initialize(QQmlApplicationEngine &engine)

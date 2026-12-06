@@ -89,7 +89,7 @@ Every desktop build includes all twelve UI languages. Open **Settings → Langua
 and choose a language from the list below. The interface updates immediately,
 and TrePDF remembers the selection after restarting. The menu scrolls when the
 window is too short to show every language.
-Vietnamese is the default when no supported selection has been saved.
+With no supported selection saved, Mac App Store builds open in English and direct downloads open in Vietnamese.
 
 The bundled translation catalogs are:
 

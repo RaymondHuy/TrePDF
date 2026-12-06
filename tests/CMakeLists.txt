@@ -451,6 +451,7 @@ target_link_libraries(trepdf_application_language_tests PRIVATE
 )
 target_compile_definitions(trepdf_application_language_tests PRIVATE
     TREPDF_LANGUAGE_QM_DIR="${CMAKE_BINARY_DIR}"
+    TREPDF_DEFAULT_UI_LANGUAGE="${TREPDF_DEFAULT_UI_LANGUAGE}"
 )
 add_dependencies(trepdf_application_language_tests release_translations)
 add_test(NAME ApplicationLanguageTests COMMAND trepdf_application_language_tests)

@@ -89,8 +89,8 @@ void ApplicationLanguageTest::restoresSavedLanguage_data()
 {
     QTest::addColumn<QString>("saved");
     QTest::addColumn<QString>("expected");
-    QTest::newRow("first-launch") << QString() << QStringLiteral("vi");
-    QTest::newRow("invalid") << QStringLiteral("unsupported") << QStringLiteral("vi");
+    QTest::newRow("first-launch") << QString() << QStringLiteral(TREPDF_DEFAULT_UI_LANGUAGE);
+    QTest::newRow("invalid") << QStringLiteral("unsupported") << QStringLiteral(TREPDF_DEFAULT_UI_LANGUAGE);
     for (const auto &language : {"vi", "en", "hr", "th", "fr", "de", "es", "pt_BR", "ja", "zh_CN", "ko", "id"})
         QTest::newRow(language) << QString::fromLatin1(language) << QString::fromLatin1(language);
 }
@@ -115,9 +115,9 @@ void ApplicationLanguageTest::persistsChangesAndRejectsUnsupportedLanguages()
         QCOMPARE(QSettings().value(QStringLiteral("Interface/language")).toString(),
                  QStringLiteral("hr"));
         engine.setUiLanguage(QStringLiteral("invalid"));
-        QCOMPARE(engine.uiLanguage(), QStringLiteral("vi"));
+        QCOMPARE(engine.uiLanguage(), QStringLiteral(TREPDF_DEFAULT_UI_LANGUAGE));
         QCOMPARE(QSettings().value(QStringLiteral("Interface/language")).toString(),
-                 QStringLiteral("vi"));
+                 QStringLiteral(TREPDF_DEFAULT_UI_LANGUAGE));
         engine.setUiLanguage(QStringLiteral("th"));
     }
     QQmlApplicationEngine reopened;
@@ -176,9 +176,12 @@ void ApplicationLanguageTest::menuRetranslatesAndRemembersSelection()
         QVERIFY(button->isEnabled()); // Works before a PDF is opened.
         auto *settingsLabel = window->findChild<QObject *>(QStringLiteral("translatedSettingsLabel"));
         QVERIFY(settingsLabel);
+        QCOMPARE(settingsLabel->property("text").toString(),
+                 engine.uiLanguage() == QStringLiteral("en") ? QStringLiteral("Settings")
+                                                             : QStringLiteral("Thiết lập"));
         QVERIFY(!button->findChild<QObject *>(QStringLiteral("settingsLanguageMenu")));
 
-        for (int languageIndex : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, finalIndex, finalIndex}) {
+        for (int languageIndex : {2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, finalIndex, finalIndex}) {
             QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
                               button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
             QTRY_VERIFY(button->findChild<QObject *>(QStringLiteral("settingsLanguageMenu")));

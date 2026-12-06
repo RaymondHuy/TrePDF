@@ -862,7 +862,7 @@ Build command:
   `QT_TRID_NOOP`.
 - Use `%1`, `%2`, or `%n` placeholders instead of concatenating translated
   fragments. Preserve every placeholder in all translations.
-- Vietnamese is the default and fallback language. `src/main.cpp` initializes
+- English is the default and fallback language for Mac App Store builds. Other builds use Vietnamese. `src/main.cpp` initializes
   `ApplicationLanguage.h` before loading QML; it restores and persists the
   supported locale through the `Interface/language` QSettings key. Settings >
   Language uses `LanguageMenuButton.qml` to change `Qt.uiLanguage` at runtime.
