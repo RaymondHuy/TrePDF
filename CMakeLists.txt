@@ -15,7 +15,7 @@ option(TREPDF_DEPLOY_RUNTIME "Install Qt, QML and PDF runtime dependencies for d
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-if(IOS)
+if(APPLE)
     set(CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD})
     set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
     set(CMAKE_OBJCXX_EXTENSIONS OFF)
@@ -62,6 +62,13 @@ qt_standard_project_setup(
     I18N_SOURCE_LANGUAGE en
     I18N_TRANSLATED_LANGUAGES vi en hr th fr de es pt_BR ja zh_CN ko id
 )
+
+set(TREPDF_ATOMIC_SAVE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/PDFAtomicSaveFile.cpp")
+if(APPLE AND NOT IOS)
+    enable_language(OBJCXX)
+    find_library(TREPDF_ATOMIC_SAVE_FRAMEWORK Foundation REQUIRED)
+    set(TREPDF_ATOMIC_SAVE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/PDFAtomicSaveFile_mac.mm")
+endif()
 
 # Share the Qt-specific implementation between the application and its tests.
 set(TREPDF_ACROFORM_CANONICALIZER_SOURCE
@@ -338,7 +345,7 @@ qt_add_qml_module(trepdf
         src/PDFFormWorker.h
         src/PDFSaveWriter.cpp
         src/PDFSaveWriter.h
-        src/PDFAtomicSaveFile.cpp
+        ${TREPDF_ATOMIC_SAVE_SOURCE}
         src/PDFAtomicSaveFile.h
         src/PDFShapeUtils.h
         src/PDFSourceImageGeometry.h
@@ -573,6 +580,7 @@ target_link_libraries(trepdf
         Qt6::Qml
         Qt6::Network
         trepdf_font_archive
+        ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
         trepdf_password_writer
         trepdf_ocr_pipeline
         trepdf_ocr_languages

@@ -2,9 +2,7 @@
 
 #include <QSaveFile>
 
-// QSaveFile's Windows rename cannot replace a file with live readers, even
-// when those readers share deletion. Keep its staging/write checks and use
-// Windows' atomic POSIX rename for the final PDF destination.
+// Keep PDF publication atomic with Windows readers and macOS file-only grants.
 class PDFAtomicSaveFile final : public QSaveFile
 {
 public:
@@ -17,5 +15,8 @@ private:
 #ifdef Q_OS_WIN
     QString m_targetPath;
     QString m_stagingPath;
+#elif defined(Q_OS_MACOS)
+    QString m_targetPath;
+    QString m_replacementDirectory;
 #endif
 };

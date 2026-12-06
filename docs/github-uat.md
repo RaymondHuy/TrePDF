@@ -16,7 +16,7 @@ The workflow reads these four GitHub Actions repository secrets during signing.
 | `APPLE_INSTALLER_BASE64` | Base64 of the Mac Installer Distribution certificate and private key exported as a PKCS#12 file |
 | `APPLE_INSTALLER_PASSWORD` | Password of the installer PKCS#12 file |
 
-Both certificates must belong to the same Apple team. The first build compiles the Qt 6.11.0
+Both certificates must belong to the same Apple team. The first build compiles the Qt 6.11.3
 Universal SDK with App Store compliance enabled. Later builds can reuse the cached SDK.
 The installer targets Intel and Apple Silicon Macs running macOS 13 or newer.
 

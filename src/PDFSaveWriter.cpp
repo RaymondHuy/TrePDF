@@ -33,8 +33,6 @@
 
 #include <QFile>
 #include <QCryptographicHash>
-#include <QFileInfo>
-#include <QDir>
 #include <QDateTime>
 #include <QFont>
 #include <QFontMetricsF>
@@ -6545,8 +6543,7 @@ PDFSaveWriter::Result protectAndCommitDocumentFile(
     // only this save's exact font programs, after all PDFium serialization, so
     // form persistence cannot undo the correction. Keep the target untouched.
     if (!openTypeFonts.isEmpty()) {
-        QTemporaryDir corrected(QFileInfo(targetFilePath).absoluteDir().filePath(
-            QStringLiteral(".trepdf-opentype-XXXXXX")));
+        QTemporaryDir corrected;
         if (!corrected.isValid())
             return failure(PDFSaveWriter::Error::OutputOpenFailed, -1, corrected.errorString());
         const QString correctedPath = corrected.filePath(QStringLiteral("corrected.pdf"));
@@ -6566,8 +6563,7 @@ PDFSaveWriter::Result protectAndCommitDocumentFile(
 
     // All PDFium and canonicalizer changes are complete before encryption.
     // Keep both stages private until validation and the final atomic commit.
-    QTemporaryDir encryptedFile(QFileInfo(targetFilePath).absoluteDir().filePath(
-        QStringLiteral(".trepdf-protected-XXXXXX")));
+    QTemporaryDir encryptedFile;
     if (!encryptedFile.isValid()) {
         return failure(PDFSaveWriter::Error::OutputOpenFailed,
                        -1, encryptedFile.errorString());
@@ -8179,10 +8175,9 @@ PDFSaveWriter::Result PDFSaveWriter::save(const Request &request)
         }
     }
 
-    const QFileInfo targetInfo(request.m_data->targetFilePath);
-    QTemporaryDir contentFile(
-        targetInfo.absoluteDir().filePath(
-            QStringLiteral(".trepdf-content-XXXXXX")));
+    // The macOS file picker grants access to the PDF, not its parent directory.
+    // Keep intermediate documents in private temporary storage.
+    QTemporaryDir contentFile;
     if (!contentFile.isValid()) {
         return failure(
             Error::OutputOpenFailed,
@@ -8332,9 +8327,7 @@ PDFSaveWriter::Result PDFSaveWriter::save(const Request &request)
             fontResolver.openTypeFonts());
     }
 
-    QTemporaryDir formFile(
-        targetInfo.absoluteDir().filePath(
-            QStringLiteral(".trepdf-acroform-XXXXXX")));
+    QTemporaryDir formFile;
     if (!formFile.isValid()) {
         return failure(
             Error::OutputOpenFailed,

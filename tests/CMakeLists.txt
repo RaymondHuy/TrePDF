@@ -147,7 +147,7 @@ qt_add_executable(trepdf_edit_controller_tests
     ../src/PDFRasterPlan.h
     ../src/PDFSaveWriter.cpp
     ../src/PDFSaveWriter.h
-    ../src/PDFAtomicSaveFile.cpp
+    ${TREPDF_ATOMIC_SAVE_SOURCE}
     ../src/PDFAtomicSaveFile.h
     ../src/PDFShapeUtils.h
     ../src/PDFSearchController.cpp
@@ -205,6 +205,7 @@ target_link_libraries(trepdf_edit_controller_tests
         Qt6::Gui
         Qt6::Network
         trepdf_font_archive
+        ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
         trepdf_password_writer
         trepdf_ocr_pipeline
         trepdf_ocr_languages
@@ -254,6 +255,22 @@ add_test(
     COMMAND trepdf_edit_controller_tests
 )
 
+if(APPLE AND NOT IOS)
+    find_program(TREPDF_SANDBOX_EXEC sandbox-exec)
+    if(TREPDF_SANDBOX_EXEC)
+        # Model a file-only grant for the two test destinations. Block both the
+        # old intermediate directories and QSaveFile's adjacent temporary files.
+        add_test(
+            NAME MacSelectedPDFSave
+            COMMAND "${TREPDF_SANDBOX_EXEC}" -p
+                [=[(version 1)(allow default)(deny file-write-create (regex #"/[.]trepdf-(content|protected|acroform|opentype)-" #"/save-(current|highlight-output)[.]pdf[.]"))]=]
+                $<TARGET_FILE:trepdf_edit_controller_tests>
+                savesCurrentFileRoundTrip savesHighlightAnnotationRoundTrip
+        )
+        set_tests_properties(MacSelectedPDFSave PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+endif()
+
 qt_add_executable(trepdf_excel_export_tests
     tst_PDFExcelExport.cpp
     ../src/PDFiumDocument.cpp
@@ -286,7 +303,7 @@ qt_add_executable(trepdf_merge_tests
     tst_PDFMerge.cpp
     ../src/PDFMergeController.cpp
     ../src/PDFMergeController.h
-    ../src/PDFAtomicSaveFile.cpp
+    ${TREPDF_ATOMIC_SAVE_SOURCE}
     ../src/PDFAtomicSaveFile.h
     ../src/PDFDocument.cpp
     ../src/PDFDocument.h
@@ -295,6 +312,7 @@ qt_add_executable(trepdf_merge_tests
 )
 target_include_directories(trepdf_merge_tests PRIVATE ../src)
 target_link_libraries(trepdf_merge_tests PRIVATE
+    ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
     Qt6::Gui Qt6::Qml Qt6::Test PDFium::PDFium QPDF::QPDF
 )
 if(WIN32)

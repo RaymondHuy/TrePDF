@@ -1,5 +1,6 @@
 #include "PDFFormWorker.h"
 
+#include "PDFAtomicSaveFile.h"
 #include "PDFFormAppearance.h"
 #include "PDFiumSynchronization.h"
 #include "PDFiumDocument.h"
@@ -14,7 +15,6 @@
 #include <QMutexLocker>
 #include <QQueue>
 #include <QRunnable>
-#include <QSaveFile>
 #include <QSemaphore>
 #include <QSet>
 #include <QThreadPool>
@@ -2462,7 +2462,7 @@ public:
                     : 0;
             }
 
-            QSaveFile m_file;
+            PDFAtomicSaveFile m_file;
         };
 
         SaveFileWriter writer(filePath);
