@@ -30,7 +30,7 @@ jobs:
           - platform: macos-x64
             package: macos-x64-qt6.11
             variant: qt6.11
-            qt-version: '6.11.0'
+            qt-version: '6.11.3'
             macos-target: '13.0'
           - platform: macos-x64
             package: macos-x64-qt6.8
