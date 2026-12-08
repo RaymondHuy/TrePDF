@@ -135,8 +135,9 @@ jobs:
           sign_macos_bundle(app)
           smoke_test(app / "Contents/MacOS/Tre PDF", "macos-universal")
           PY
-      - name: Sign app and installer and verify package
+      - name: Sign app for TestFlight and the Mac App Store, then verify installer
         env:
+          APPLE_MAC_APP_STORE_PROFILE_BASE64: ${{ secrets.APPLE_MAC_APP_STORE_PROFILE_BASE64 }}
           APPLE_DISTRIBUTION_BASE64: ${{ secrets.APPLE_DISTRIBUTION_BASE64 }}
           APPLE_DISTRIBUTION_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_PASSWORD }}
           APPLE_INSTALLER_BASE64: ${{ secrets.APPLE_INSTALLER_BASE64 }}
