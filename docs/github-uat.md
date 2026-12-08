@@ -7,7 +7,7 @@ when creating the macOS app in App Store Connect. Run **Tre PDF - Mac App Store*
 GitHub Actions. Enter the marketing version (for example `1.0.0`) and a build number
 (for example `42`) higher than the last one delivered. Both fields are required.
 
-The workflow reads these four GitHub Actions repository secrets during signing.
+The workflow reads these GitHub Actions repository secrets during signing.
 
 | Secret | Value |
 | --- | --- |
@@ -15,6 +15,7 @@ The workflow reads these four GitHub Actions repository secrets during signing.
 | `APPLE_DISTRIBUTION_PASSWORD` | Password of that PKCS#12 file |
 | `APPLE_INSTALLER_BASE64` | Base64 of the Mac Installer Distribution certificate and private key exported as a PKCS#12 file |
 | `APPLE_INSTALLER_PASSWORD` | Password of the installer PKCS#12 file |
+| `APPLE_MAC_APP_STORE_PROFILE_BASE64` | Base64 of the Mac App Store Connect `.provisionprofile` for `com.trebase.trepdf`, generated with the application distribution certificate above |
 
 Both certificates must belong to the same Apple team. The first build compiles the Qt 6.11.3
 Universal SDK with App Store compliance enabled. Later builds can reuse the cached SDK.
@@ -24,9 +25,10 @@ Download the `TrePDF-<version>-<build>-macos-universal.pkg` artifact and deliver
 After Apple processes it, select the build on the macOS version page in App Store Connect
 and submit it for review. [Apple’s upload instructions](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/).
 
-This workflow targets direct Mac App Store review. The sandbox, user-selected file access,
-outgoing network and JIT entitlements used here can be signed without a provisioning profile.
-TestFlight requires a profile. [Apple TN3125](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles).
+The same build supports TestFlight. The workflow embeds the profile in the app before
+signing and checks the signed entitlements on both architectures. After processing,
+complete any export compliance questions and add the build to a group under
+**TestFlight → Internal Testing** to invite team members.
 
 ## UAT installers
 

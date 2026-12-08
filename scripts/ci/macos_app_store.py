@@ -1,6 +1,9 @@
 """Produce a signed universal Mac App Store installer for manual delivery."""
 import argparse
+import base64
 from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 import plistlib
 import re
@@ -15,7 +18,7 @@ from package_uat import sign_macos_bundle
 BUNDLE_ID = "com.trebase.trepdf"
 ENTITLEMENTS = Path(__file__).resolve().parents[2] / "platform/macos/AppStore.entitlements"
 SECRETS = ("APPLE_DISTRIBUTION_BASE64", "APPLE_DISTRIBUTION_PASSWORD",
-           "APPLE_INSTALLER_BASE64", "APPLE_INSTALLER_PASSWORD")
+           "APPLE_INSTALLER_BASE64", "APPLE_INSTALLER_PASSWORD", "APPLE_MAC_APP_STORE_PROFILE_BASE64")
 
 
 def build_number(value):
@@ -37,6 +40,33 @@ def identity(listing, prefixes):
 
 def command_output(*args):
     return subprocess.check_output(args, text=True).strip()
+
+
+def embed_store_profile(app, encoded_profile, certificate_hash, team):
+    cms = base64.b64decode("".join(encoded_profile.split()), validate=True)
+    profile = plistlib.loads(subprocess.check_output(
+        ["/usr/bin/security", "cms", "-D"], input=cms, timeout=60))
+    allowed = profile["Entitlements"]
+    if ("OSX" not in profile.get("Platform", []) or "ProvisionedDevices" in profile
+            or profile.get("ProvisionsAllDevices") or allowed.get("com.apple.security.get-task-allow")
+            or allowed.get("get-task-allow")):
+        raise ValueError("Use a Mac App Store Connect distribution provisioning profile")
+    if profile["ExpirationDate"].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+        raise ValueError("The Mac App Store provisioning profile has expired")
+    if team not in profile.get("TeamIdentifier", []) or allowed.get("com.apple.developer.team-identifier") != team:
+        raise ValueError("The provisioning profile and application certificate must belong to the same team")
+    app_identifier = allowed.get("com.apple.application-identifier")
+    if not any(app_identifier == f"{prefix}.{BUNDLE_ID}" for prefix in profile.get("ApplicationIdentifierPrefix", [])):
+        raise ValueError(f"The macOS provisioning profile must contain an explicit App ID for {BUNDLE_ID}")
+    if not any(hashlib.sha1(cert).hexdigest().upper() == certificate_hash.upper()
+               for cert in profile.get("DeveloperCertificates", [])):
+        raise ValueError("The profile must include the application certificate from APPLE_DISTRIBUTION_BASE64")
+
+    entitlements = plistlib.loads(ENTITLEMENTS.read_bytes())
+    entitlements["com.apple.application-identifier"] = app_identifier
+    entitlements["com.apple.developer.team-identifier"] = team
+    (app / "Contents/embedded.provisionprofile").write_bytes(cms)
+    return entitlements
 
 
 @contextmanager
@@ -127,12 +157,16 @@ def package(app, output, version, build):
                         "/usr/bin/codesign", "/usr/bin/security") as chain:
         app_id, _, app_team = identity(security("find-identity", "-v", "-p", "codesigning", chain),
                                        ("Apple Distribution: ", "3rd Party Mac Developer Application: "))
-        sign_macos_bundle(app, ["--sign", app_id, "--keychain", chain], entitlements=ENTITLEMENTS)
-        print("Reading signed app entitlements with codesign (up to 1 minute)", flush=True)
-        signed = subprocess.check_output(["codesign", "-d", "--entitlements", "-", "--xml", str(app)],
-                                         timeout=60)
-        if plistlib.loads(signed) != plistlib.loads(ENTITLEMENTS.read_bytes()):
-            raise RuntimeError("Signed application entitlements differ from the Mac App Store entitlements")
+        entitlements = embed_store_profile(app, values["APPLE_MAC_APP_STORE_PROFILE_BASE64"], app_id, app_team)
+        with tempfile.TemporaryDirectory() as work:
+            signing_plist = Path(work) / "AppStore.entitlements"
+            signing_plist.write_bytes(plistlib.dumps(entitlements))
+            sign_macos_bundle(app, ["--sign", app_id, "--keychain", chain], entitlements=signing_plist)
+        for arch in ("arm64", "x86_64"):
+            signed = subprocess.check_output(["codesign", "-d", "--arch", arch, "--entitlements", "-",
+                                              "--xml", str(app)], timeout=60)
+            if plistlib.loads(signed) != entitlements:
+                raise RuntimeError(f"Incorrect Mac App Store entitlements in the {arch} signature")
 
     with store_keychain(values["APPLE_INSTALLER_BASE64"], values["APPLE_INSTALLER_PASSWORD"],
                         "/usr/bin/productsign", "/usr/bin/productbuild",

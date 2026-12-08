@@ -1,4 +1,7 @@
 import argparse
+import base64
+from datetime import datetime, timedelta, timezone
+import hashlib
 from pathlib import Path
 import plistlib
 import subprocess
@@ -12,6 +15,37 @@ import macos_app_store as store
 
 
 class MacAppStoreTests(unittest.TestCase):
+    def test_embeds_original_profile_only_for_matching_distribution_identity(self):
+        team = "ABCD123456"
+        app_id = "OLDPREFIX1." + store.BUNDLE_ID
+        allowed = {"com.apple.application-identifier": app_id, "com.apple.developer.team-identifier": team,
+                   "keychain-access-groups": ["OLDPREFIX1.*"]}
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        profile = {"Entitlements": allowed, "ExpirationDate": now + timedelta(days=1),
+                   "TeamIdentifier": [team], "ApplicationIdentifierPrefix": ["OLDPREFIX1"],
+                   "Platform": ["OSX"], "DeveloperCertificates": [b"certificate"]}
+        digest = hashlib.sha1(b"certificate").hexdigest().upper()
+        cms = b"original signed profile"
+        with tempfile.TemporaryDirectory() as temp:
+            app = Path(temp)
+            (app / "Contents").mkdir()
+            embedded = app / "Contents/embedded.provisionprofile"
+            for changes in ({"Platform": ["iOS"]}, {"ExpirationDate": now - timedelta(days=1)},
+                            {"DeveloperCertificates": [b"another cert"]}, {"TeamIdentifier": ["OTHER"]},
+                            {"ProvisionedDevices": ["device"]}, {"ProvisionsAllDevices": True},
+                            {"Entitlements": {**allowed, "com.apple.application-identifier": "OLDPREFIX1.*"}}):
+                with self.subTest(changes=changes), patch.object(store.subprocess, "check_output",
+                        return_value=plistlib.dumps({**profile, **changes})), self.assertRaises(ValueError):
+                    store.embed_store_profile(app, base64.b64encode(cms).decode(), digest, team)
+                self.assertFalse(embedded.exists())
+            with patch.object(store.subprocess, "check_output", return_value=plistlib.dumps(profile)) as decode:
+                actual = store.embed_store_profile(app, base64.b64encode(cms).decode(), digest, team)
+            self.assertEqual(decode.call_args.kwargs["input"], cms)
+            self.assertEqual(embedded.read_bytes(), cms)
+            self.assertEqual(actual, {**plistlib.loads(store.ENTITLEMENTS.read_bytes()),
+                                      "com.apple.application-identifier": app_id,
+                                      "com.apple.developer.team-identifier": team})
+
     def test_build_numbers_and_distribution_identities(self):
         for value in ("0", "0001", "1.100", "1.2.3.4", "1-beta", "10000"):
             with self.assertRaises(argparse.ArgumentTypeError):
@@ -133,6 +167,7 @@ class MacAppStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as output, \
              patch.object(store, "take_credentials", return_value=dict.fromkeys(store.SECRETS, "dGVzdA==")), \
              patch.object(store, "prepare_bundle"), patch.object(store, "sign_macos_bundle"), \
+             patch.object(store, "embed_store_profile", return_value=plistlib.loads(store.ENTITLEMENTS.read_bytes())), \
              patch.object(store.subprocess, "check_output", return_value=store.ENTITLEMENTS.read_bytes()), \
              patch("macos_signing.security", side_effect=security), \
              patch.object(store, "security", side_effect=security), patch.object(store, "sign_installer") as sign:
