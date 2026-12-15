@@ -147,7 +147,8 @@ jobs:
         run: |
           options=()
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            options+=("-DCMAKE_OSX_ARCHITECTURES=$MACOS_ARCHITECTURE" "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET")
+            options+=("-DCMAKE_OSX_ARCHITECTURES=$MACOS_ARCHITECTURE" "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET"
+                      -DTREPDF_MACOS_SOFTWARE_RENDERING=ON)
           elif [[ "$RUNNER_OS" == "Windows" ]]; then
             options+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DZLIB_ROOT=$ZLIB_ROOT"
                       -DTREPDF_WINDOWS_SOFTWARE_RENDERING=ON)
