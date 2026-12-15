@@ -5793,6 +5793,11 @@ Ihre PDF wurde nicht gespeichert. Ihre Änderungen bleiben erhalten.</translatio
         <source>Choose the folder containing the HTML file.</source>
         <translation>Wählen Sie den Ordner mit der HTML-Datei aus.</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>Installieren oder aktualisieren Sie die Microsoft Edge WebView2 Runtime, um HTML in PDF zu konvertieren.</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>

@@ -2,6 +2,7 @@
 
 #include "HtmlToPdfRenderer.h"
 #include "PDFAtomicSaveFile.h"
+#include "PDFDocument.h"
 #include "PDFiumDocument.h"
 #include "PDFiumSynchronization.h"
 
@@ -50,6 +51,7 @@ struct HtmlToPdfController::Job
         if (!file.open(QIODevice::ReadOnly) || file.size() <= 0 || file.size() > maxOutputBytes)
             return false;
         {
+            PDFDocument::ensurePdfiumRuntime();
             PDFiumProcessLock lock;
             const auto document = PDFiumDocument::open(file.fileName());
             const int pages = document ? FPDF_GetPageCount(document) : 0;
@@ -103,6 +105,8 @@ bool HtmlToPdfController::backgroundsAvailable() const
 #ifdef Q_OS_MACOS
     return QOperatingSystemVersion::current() >= QOperatingSystemVersion(
         QOperatingSystemVersion::MacOS, 13, 3);
+#elif defined(Q_OS_WIN)
+    return true;
 #else
     return false;
 #endif
@@ -177,6 +181,13 @@ void HtmlToPdfController::start(std::shared_ptr<Job> job, const QUrl &target, in
         emit failed(qtTrId("OCRInvalidDestination"));
         return;
     }
+#ifdef Q_OS_WIN
+    if (!htmlWebViewRuntimeAvailable()) {
+        //% "Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF."
+        emit failed(qtTrId("HtmlWebViewRuntimeRequired"));
+        return;
+    }
+#endif
     const QPageSize::PageSizeId sizes[] = {QPageSize::A4, QPageSize::Letter, QPageSize::A3};
     auto size = QPageSize(sizes[paper]).size(QPageSize::Point);
     if (landscape)
@@ -194,7 +205,7 @@ void HtmlToPdfController::start(std::shared_ptr<Job> job, const QUrl &target, in
         emit failed(conversionError());
         return;
     }
-    m_timeout.start(60000);
+    m_timeout.start(HtmlPrintJob::timeoutMs);
     emit busyChanged();
 }
 
@@ -243,7 +254,7 @@ void HtmlToPdfController::finish(const QString &error)
         emit failed(error);
 }
 
-#ifndef Q_OS_MACOS
+#if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
 std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob>, std::function<void(bool)>)
 {
     return {};

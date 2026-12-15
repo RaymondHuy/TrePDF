@@ -225,7 +225,8 @@ target_link_libraries(trepdf_edit_controller_tests
 
 if(WIN32)
     target_compile_definitions(trepdf_edit_controller_tests PRIVATE NOMINMAX)
-    target_link_libraries(trepdf_edit_controller_tests PRIVATE dwrite)
+    target_link_libraries(trepdf_edit_controller_tests PRIVATE dwrite ${TREPDF_HTML_LIBRARIES})
+    trepdf_copy_webview_loader(trepdf_edit_controller_tests)
 endif()
 
 if(APPLE)
@@ -263,6 +264,8 @@ add_test(
 
 if(APPLE AND NOT IOS)
     set_source_files_properties(${TREPDF_HTML_RENDERER} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+if(WIN32 OR (APPLE AND NOT IOS))
     qt_add_executable(trepdf_html_tests
         tst_HtmlToPdf.cpp
         ../src/HtmlToPdfController.cpp
@@ -276,9 +279,21 @@ if(APPLE AND NOT IOS)
     )
     target_include_directories(trepdf_html_tests PRIVATE ../src)
     target_link_libraries(trepdf_html_tests PRIVATE
-        ${TREPDF_WEBKIT} ${TREPDF_APPKIT} ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
+        ${TREPDF_HTML_LIBRARIES} ${TREPDF_WEBKIT} ${TREPDF_APPKIT} ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
         Qt6::Gui Qt6::Network Qt6::Qml Qt6::Test PDFium::PDFium
     )
+    add_test(NAME HtmlToPdfTests COMMAND trepdf_html_tests)
+endif()
+if(WIN32)
+    trepdf_copy_webview_loader(trepdf_html_tests)
+    set_target_properties(trepdf_html_tests PROPERTIES WIN32_EXECUTABLE FALSE)
+    target_compile_definitions(trepdf_html_tests PRIVATE NOMINMAX)
+    target_compile_options(trepdf_html_tests PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+    add_custom_command(TARGET trepdf_html_tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:PDFium::PDFium>"
+            "$<TARGET_FILE_DIR:trepdf_html_tests>" VERBATIM)
+    set_tests_properties(HtmlToPdfTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" TIMEOUT 240)
+elseif(APPLE AND NOT IOS)
     add_custom_command(TARGET trepdf_html_tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${TREPDF_TEST_PDFIUM_LIBRARY}"
@@ -287,7 +302,6 @@ if(APPLE AND NOT IOS)
             @loader_path/libpdfium.dylib "$<TARGET_FILE:trepdf_html_tests>"
         VERBATIM
     )
-    add_test(NAME HtmlToPdfTests COMMAND trepdf_html_tests)
     set_tests_properties(HtmlToPdfTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa" TIMEOUT 90)
 
     find_program(TREPDF_SANDBOX_EXEC sandbox-exec)

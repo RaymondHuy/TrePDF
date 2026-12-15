@@ -2,6 +2,7 @@
 #import <WebKit/WebKit.h>
 
 #include "HtmlToPdfRenderer.h"
+#include "HtmlPrintPreparation.h"
 
 #include <QDir>
 #include <QFile>
@@ -16,8 +17,7 @@
 #include <unistd.h>
 
 namespace {
-constexpr qint64 maxTotalBytes = 64 * 1024 * 1024;
-constexpr int maxRequests = 512;
+
 NSString *const documentUrl = @"trepdf-html://local/index.html";
 
 NSString *assetPolicy(bool online)
@@ -85,7 +85,7 @@ QString assetMimeType(const QString &path)
     if ((self = [super init])) {
         _reader = dispatch_queue_create("com.trebase.trepdf.html", DISPATCH_QUEUE_SERIAL);
         _pending = [NSMutableSet set];
-        _remaining = maxTotalBytes;
+        _remaining = HtmlPrintJob::maxTotalBytes;
     }
     return self;
 }
@@ -112,7 +112,7 @@ QString assetMimeType(const QString &path)
         path = QFileInfo(job->source).dir().filePath(relative);
         mime = assetMimeType(path);
     }
-    if (mime.isEmpty() || ++_requests > maxRequests) {
+    if (mime.isEmpty() || ++_requests > HtmlPrintJob::maxRequests) {
         [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain
                                                  code:NSURLErrorNoPermissionsToReadFile userInfo:nil]];
         return;
@@ -306,122 +306,11 @@ QString assetMimeType(const QString &path)
     // Avoid keeping a cancelled view alive if an image or font never finishes.
     __weak WKWebView *weakView = view;
     // Prepare the isolated rendering copy even when page scripts are disabled.
-    [view callAsyncJavaScript:@R"JS(
-        if (dynamicPage) {
-            await new Promise(resolve => {
-                let idle, limit;
-                const done = () => {
-                    observer.disconnect();
-                    clearTimeout(idle);
-                    clearTimeout(limit);
-                    resolve();
-                };
-                const changed = () => { clearTimeout(idle); idle = setTimeout(done, 650); };
-                const observer = new MutationObserver(changed);
-                observer.observe(document, {childList: true, subtree: true, characterData: true});
-                limit = setTimeout(done, 3000);
-                changed();
-            });
-        }
-
-        await Promise.all(Array.from(document.images, image => {
-            image.loading = 'eager';
-            return image.decode().catch(() => {});
-        }));
-        await document.fonts.ready;
-
-        // Offscreen WebKit can leave entrance effects at opacity zero indefinitely.
-        for (const animation of document.getAnimations()) {
-            if (!(animation instanceof CSSAnimation || animation instanceof CSSTransition)) continue;
-            if (animation.playState !== 'running' || animation.playbackRate === 0) continue;
-            if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) animation.finish();
-        }
-
-        if (website) {
-            // Keep only visible site landmarks. Do not reveal collapsed menus or article headers.
-            const top = 'header, [role=banner], nav, [role=navigation]';
-            const bottom = 'footer, [role=contentinfo]';
-            const links = new Set();
-            for (const item of document.querySelectorAll(top + ', ' + bottom)) {
-                if (item.closest('article, aside, main, section, [hidden]')) continue;
-                const style = getComputedStyle(item);
-                if (!item.getClientRects().length || style.visibility !== 'visible' || style.opacity === '0') continue;
-                const footer = item.matches(bottom);
-                if (footer && style.position === 'fixed') continue;
-                item.style.setProperty('display', style.display, 'important');
-                item.style.setProperty('break-inside', 'avoid');
-                if (footer) continue;
-
-                // Keep pinned navigation in the flow once, above the first page's content.
-                if (style.position === 'fixed' || style.position === 'sticky') {
-                    item.style.setProperty('position', 'relative', 'important');
-                    item.style.setProperty('inset', 'auto', 'important');
-                }
-                for (const link of item.querySelectorAll('a[href]')) links.add(link);
-            }
-            for (const link of links) {
-                if (!link.getClientRects().length) continue;
-                const style = getComputedStyle(link);
-                link.style.setProperty('display', style.display, 'important');
-                link.style.setProperty('text-decoration-line', style.textDecorationLine, 'important');
-            }
-        }
-
-        // WebKit can slice a CSS grid through its cells even when every card
-        // requests break-inside:avoid. Give the print engine one block per row.
-        const candidates = new Set();
-        for (const image of document.images) {
-            for (let p = image.parentElement; p && p !== document.body && !candidates.has(p); p = p.parentElement)
-                candidates.add(p);
-        }
-        for (const section of document.querySelectorAll('section')) candidates.add(section);
-        for (const grid of candidates) {
-            const style = getComputedStyle(grid);
-            if (style.display !== 'grid' || style.gridAutoFlow !== 'row'
-                || style.gridTemplateAreas !== 'none' || style.breakInside !== 'auto') continue;
-            const tracks = style.gridTemplateColumns.split(' ');
-            if (tracks.length < 2 || !tracks.every(track => track.endsWith('px'))) continue;
-            const cards = Array.from(grid.children);
-            if (cards.length < 2) continue;
-            if (cards.length <= tracks.length) {
-                // Keep adjacent image/text sections together when the preceding rows move.
-                grid.style.breakInside = 'avoid';
-                continue;
-            }
-
-            // Only reorganize regular auto-placed image cards. Preserve explicit
-            // placement, spanning cells, author page breaks and mixed content.
-            if (Array.from(grid.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.data.trim())) continue;
-            if (!cards.every(card => {
-                if (!card.querySelector('img') || !card.getClientRects().length) return false;
-                const cell = getComputedStyle(card);
-                return cell.order === '0' && cell.gridRow === 'auto' && cell.gridColumn === 'auto'
-                    && cell.position !== 'absolute' && cell.position !== 'fixed'
-                    && cell.breakBefore === 'auto' && cell.breakAfter === 'auto';
-            })) continue;
-
-            const gap = style.rowGap;
-            const rows = document.createDocumentFragment();
-            for (let i = 0; i < cards.length; i += tracks.length) {
-                const row = document.createElement('div');
-                row.style.cssText = 'display:grid;grid-template-columns:inherit;column-gap:inherit;'
-                    + 'align-items:inherit;justify-items:inherit;break-inside:avoid';
-                if (i) row.style.marginBlockStart = gap;
-                row.append(...cards.slice(i, i + tracks.length));
-                rows.append(row);
-            }
-            grid.style.setProperty('display', 'block', 'important');
-            grid.append(rows);
-        }
-
-        const resources = performance.getEntriesByType('resource');
-        const navigation = performance.getEntriesByType('navigation')[0];
-        return resources.length <= countLimit && (navigation?.decodedBodySize || 0) <= fileLimit
-            && resources.reduce((total, item) => total + (item.decodedBodySize || 0), 0) <= byteLimit;
-    )JS"
-          arguments:@{@"website": @(!job->website.isEmpty()), @"dynamicPage": @(job->allowScripts),
-                      @"countLimit": @(maxRequests),
-                      @"fileLimit": @(HtmlPrintJob::maxFileBytes), @"byteLimit": @(maxTotalBytes)}
+    [view callAsyncJavaScript:[NSString stringWithUTF8String:htmlPrintPreparation]
+          arguments:@{@"chromium": @NO,
+                      @"website": @(!job->website.isEmpty()), @"dynamicPage": @(job->allowScripts),
+                      @"countLimit": @(HtmlPrintJob::maxRequests),
+                      @"fileLimit": @(HtmlPrintJob::maxFileBytes), @"byteLimit": @(HtmlPrintJob::maxTotalBytes)}
           inFrame:nil inContentWorld:WKContentWorld.defaultClientWorld
           completionHandler:^(id result, NSError *error) {
               WKWebView *readyView = weakView;
@@ -470,7 +359,7 @@ std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob> req
     if (!options.website.isEmpty() || options.allowOnline) {
         // Leave room for an overflow entry. Cross-origin sizes may be hidden by WebKit.
         NSString *limits = [NSString stringWithFormat:@"performance.setResourceTimingBufferSize(%d);",
-                                                       maxRequests + 1];
+                                                       HtmlPrintJob::maxRequests + 1];
         [config.userContentController addUserScript:[[WKUserScript alloc]
             initWithSource:limits injectionTime:WKUserScriptInjectionTimeAtDocumentStart
             forMainFrameOnly:YES inContentWorld:WKContentWorld.defaultClientWorld]];

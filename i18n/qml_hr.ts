@@ -5749,6 +5749,11 @@ Hrvatski: Čč Ćć Đđ Šš Žž — 0123456789</translation>
         <source>Choose the folder containing the HTML file.</source>
         <translation>Odaberite mapu koja sadrži HTML datoteku.</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>Instalirajte ili ažurirajte Microsoft Edge WebView2 Runtime za pretvorbu HTML-a u PDF.</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>

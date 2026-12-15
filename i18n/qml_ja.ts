@@ -5790,6 +5790,11 @@ PDFは保存されていません。編集内容は保持されています。</
         <source>Choose the folder containing the HTML file.</source>
         <translation>HTML ファイルを含むフォルダを選択してください。</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>HTML を PDF に変換するには、Microsoft Edge WebView2 Runtime をインストールまたは更新してください。</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>

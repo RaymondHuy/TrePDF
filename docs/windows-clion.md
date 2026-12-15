@@ -112,6 +112,56 @@ In CLion:
 If local installation paths change, update `CMakeUserPresets.json` and reload
 CMake. No global PATH or shared Mac Qt path needs to change.
 
+## HTML to PDF
+
+Windows desktop uses the Evergreen Microsoft Edge WebView2 Runtime (122.0.2365.46
+or newer). Install or update the runtime if prompted when converting. The app
+ships the small SDK loader beside the executable. The Qt Quick renderer and
+the installed Edge browser profile are independent of HTML conversion.
+[Microsoft WebView2 Runtime distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution).
+
+CMake downloads Microsoft.Web.WebView2 1.0.3650.58 from NuGet and checks its
+SHA-256. For an offline build, place the original
+`microsoft.web.webview2.1.0.3650.58.nupkg` under `_deps/windows/downloads/`.
+Both MinGW and MSVC use the same native SDK. Release packaging installs
+`WebView2Loader.dll` and the SDK license and notices.
+
+Each conversion creates a temporary InPrivate browser and a hidden native
+window on the Qt GUI thread. Local HTML is served from a private intercepted
+origin. The optional folder grant permits relative images, styles and fonts.
+Read handles are checked against their expected paths before reading.
+Static websites use the shared downloader, while script-enabled websites
+navigate in WebView2. Page preparation runs in an isolated scripting world.
+Printing writes a staging PDF, then the shared worker validates it with PDFium
+and atomically publishes it.
+
+The controller has a 90-second deadline for loading and printing. The main
+HTML and each local asset are limited to 16 MiB. The renderer limits resource
+requests to 512, resource data to 64 MiB, and main-document redirects to five.
+On JavaScript-enabled sites, WebView2 skips video streams and reporting requests.
+After navigation, once 256 requests including at least 64 background requests
+have been admitted, it reserves the remaining slots for images, CSS and fonts.
+Extra subresources are blocked without discarding the loaded page. Late content
+may be absent on busy sites.
+Publication accepts at most 10,000 pages and 256 MiB of PDF data.
+
+To run the focused regression suite from PowerShell with the Qt kit above:
+
+```powershell
+$env:Path = "E:/Qt/Tools/mingw1510_64/bin;E:/Qt/6.12.0/mingw_64/bin;$env:Path"
+$env:QT_PLUGIN_PATH = 'E:/Qt/6.12.0/mingw_64/plugins'
+$trepdfCMake = 'E:/App/CLion 2026.1.2/bin/cmake/win/x64/bin/cmake.exe'
+& $trepdfCMake --preset windows-clion-debug -B build/html-debug -DBUILD_TESTING=ON
+& $trepdfCMake --build build/html-debug --target trepdf_html_tests --parallel 4
+ctest --test-dir build/html-debug -R '^HtmlToPdfTests$' --output-on-failure
+```
+
+The automated website fixtures run on loopback. For a separate visual check,
+set `TREPDF_HTML_SAMPLE_URL` and `TREPDF_HTML_SAMPLE_DIR` to an HTTP(S) URL and
+an existing empty absolute output directory, then run
+`build/html-debug/trepdf_html_tests.exe websiteSamples`. This writes A4 and A3
+portrait PDFs with 15 mm margins and JavaScript both off and on.
+
 ## Local release package
 
 `pipelines/build-windows.ps1` uses the separate MSVC Qt kit. With no override,

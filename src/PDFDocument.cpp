@@ -35,12 +35,14 @@ public:
     }
 };
 
-PdfiumRuntime &pdfiumRuntime()
+} // namespace
+
+void PDFDocument::ensurePdfiumRuntime()
 {
     static PdfiumRuntime runtime;
-    return runtime;
 }
 
+namespace {
 QString pdfiumErrorText(unsigned long error)
 {
     switch (error) {
@@ -76,7 +78,7 @@ QString pdfiumErrorText(unsigned long error)
 PDFDocument::PDFDocument(QObject *parent)
     : QObject(parent)
 {
-    pdfiumRuntime();
+    ensurePdfiumRuntime();
     //% "No document open"
     setStatusText(qtTrId("NoDocumentOpen"));
 }

@@ -70,9 +70,18 @@ if(APPLE AND NOT IOS)
     find_library(TREPDF_APPKIT AppKit REQUIRED)
     set(TREPDF_HTML_RENDERER "${CMAKE_CURRENT_SOURCE_DIR}/src/HtmlToPdfRenderer_mac.mm")
     set_source_files_properties(${TREPDF_HTML_RENDERER} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    set(TREPDF_HTML_DOWNLOAD "${CMAKE_CURRENT_SOURCE_DIR}/src/HtmlPageDownload.cpp")
     find_library(TREPDF_ATOMIC_SAVE_FRAMEWORK Foundation REQUIRED)
     set(TREPDF_ATOMIC_SAVE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/PDFAtomicSaveFile_mac.mm")
+elseif(WIN32)
+    include(TrePDFWebView2)
+    find_package(Qt6 REQUIRED COMPONENTS Concurrent)
+    add_library(trepdf_html_renderer STATIC src/HtmlToPdfRenderer_win.cpp)
+    target_compile_definitions(trepdf_html_renderer PRIVATE NOMINMAX)
+    target_link_libraries(trepdf_html_renderer PRIVATE WebView2::Loader Qt6::Concurrent ole32 shlwapi)
+    set(TREPDF_HTML_LIBRARIES trepdf_html_renderer)
+endif()
+if(WIN32 OR (APPLE AND NOT IOS))
+    set(TREPDF_HTML_DOWNLOAD "${CMAKE_CURRENT_SOURCE_DIR}/src/HtmlPageDownload.cpp")
 endif()
 
 # Share the Qt-specific implementation between the application and its tests.
@@ -185,6 +194,11 @@ if(WIN32)
     # Windows min/max macros conflict with standard C++ calls, including in
     # generated QML type registration and MOC sources.
     target_compile_definitions(trepdf PRIVATE NOMINMAX)
+endif()
+
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # The save writer's debug build exceeds the standard COFF section limit.
+    set_property(SOURCE src/PDFSaveWriter.cpp APPEND PROPERTY COMPILE_OPTIONS "-Wa,-mbig-obj")
 endif()
 
 qt_add_resources(trepdf "trepdf_app_icon"
@@ -347,6 +361,7 @@ qt_add_qml_module(trepdf
         src/PDFMergeController.h
         src/HtmlToPdfController.cpp
         src/HtmlToPdfController.h
+        src/HtmlPrintPreparation.h
         src/HtmlToPdfRenderer.h
         ${TREPDF_HTML_RENDERER}
         ${TREPDF_HTML_DOWNLOAD}
@@ -602,6 +617,7 @@ target_link_libraries(trepdf
         Qt6::Network
         trepdf_font_archive
         ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
+        ${TREPDF_HTML_LIBRARIES}
         ${TREPDF_WEBKIT}
         ${TREPDF_APPKIT}
         trepdf_password_writer
@@ -639,6 +655,7 @@ set_target_properties(trepdf PROPERTIES
 )
 
 if(WIN32)
+    trepdf_copy_webview_loader(trepdf)
     target_link_libraries(trepdf PRIVATE dwrite)
 endif()
 
@@ -739,6 +756,11 @@ if(BUILD_TESTING AND NOT IOS)
 endif()
 
 include(GNUInstallDirs)
+if(WIN32)
+    install(FILES "$<TARGET_FILE:WebView2::Loader>" DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(FILES "${webview2_SOURCE_DIR}/LICENSE.txt" "${webview2_SOURCE_DIR}/NOTICE.txt"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/trepdf/licenses/webview2")
+endif()
 install(TARGETS trepdf
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

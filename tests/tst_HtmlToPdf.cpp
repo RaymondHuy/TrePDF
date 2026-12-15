@@ -1,8 +1,11 @@
 #include "HtmlToPdfController.h"
+#include "HtmlToPdfRenderer.h"
 #include "PDFDocument.h"
 #include "PDFiumSynchronization.h"
 
 #include <QImage>
+#include <QProcess>
+#include <QScopeGuard>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -11,12 +14,17 @@
 #include <QTest>
 
 #include <fpdf_text.h>
+#include <fpdf_doc.h>
+#ifdef Q_OS_WIN
+#include <filesystem>
+#endif
 
 namespace {
 class TestWebsite : public QTcpServer
 {
 public:
     QSet<QByteArray> paths;
+    int rootRequests = 0;
 
     QString address(const QString &path) const
     {
@@ -38,7 +46,10 @@ public:
                 QByteArray status = "200 OK";
                 QByteArray type = "text/html; charset=utf-8";
                 QByteArray body;
-                if (path == "/start") {
+                if (path == "/") {
+                    ++rootRequests;
+                    body = "<p id='part'>Root page</p>";
+                } else if (path == "/start") {
                     status = "302 Found\r\nLocation: /site/index.html";
                 } else if (path == "/site/index.html") {
                     body = "<!doctype html><link rel='stylesheet' href='style.css'>"
@@ -71,6 +82,29 @@ public:
                     type = "image/svg+xml";
                     body = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'>"
                            "<circle cx='10' cy='10' r='9' fill='red'/></svg>";
+                } else if (path == "/lazy") {
+                    body = "<!doctype html><p>First</p><div style='height:2850px'></div>"
+                           "<img id='photo' width='80' height='80'><p id='caption'>Waiting</p>"
+                           "<script>new IntersectionObserver(([e], observer) => { if(e.isIntersecting) {"
+                           "photo.src='/image.svg'; caption.textContent='Lazy fruit'; observer.disconnect();"
+                           "}}).observe(photo);</script>";
+                } else if (path == "/session") {
+                    body = "<!doctype html><p id='result'>Waiting</p><script>"
+                           "result.textContent=(document.cookie || localStorage.length)?'Shared':'Fresh';"
+                           "document.cookie='test=1';localStorage.setItem('test','1');</script>";
+                } else if (path == "/news") {
+                    body = "<!doctype html><h1>News</h1><p id='summary'>Initial</p>"
+                           "<script>summary.textContent='Top stories';</script>";
+                    for (int i = 0; i < HtmlPrintJob::maxRequests + 8; ++i)
+                        body += "<img width='1' height='1' src='/pixel?" + QByteArray::number(i) + "'>";
+                    body += "<footer id='end'>Contact</footer>"
+                            "<script>addEventListener('load',()=>setTimeout(async()=>{"
+                            "const response=await fetch('/poll');"
+                            "if (response.status===403) end.textContent='Contact offline';"
+                            "},50))</script>";
+                } else if (path.startsWith("/pixel?")) {
+                    type = "image/svg+xml";
+                    body = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>";
                 } else if (path == "/loop") {
                     status = "302 Found\r\nLocation: /loop";
                 } else if (path == "/file") {
@@ -322,6 +356,25 @@ private slots:
         const auto pdf = PDFiumDocument::open(target.toLocalFile());
         QVERIFY(pdf);
         const auto text = pageText(pdf, 0);
+        if (!local) {
+            const auto page = FPDF_LoadPage(pdf, 0);
+            QVERIFY(page);
+            FPDF_LINK link = nullptr;
+            int position = 0;
+            QByteArray uri;
+            while (FPDFLink_Enumerate(page, &position, &link)) {
+                const auto action = FPDFLink_GetAction(link);
+                if (!action || FPDFAction_GetType(action) != PDFACTION_URI) continue;
+                const auto length = FPDFAction_GetURIPath(pdf, action, nullptr, 0);
+                if (length < 2 || length > 8192) continue;
+                uri.resize(length);
+                FPDFAction_GetURIPath(pdf, action, uri.data(), length);
+                uri.chop(1);
+                if (uri == site.address(QStringLiteral("/")).toUtf8()) break;
+            }
+            FPDF_ClosePage(page);
+            QCOMPARE(uri, site.address(QStringLiteral("/")).toUtf8());
+        }
         QCOMPARE(text.count(QStringLiteral("Brand")), local ? 0 : 1);
         QCOMPARE(text.count(QStringLiteral("Home")), local ? 0 : 1);
         QVERIFY(!text.contains(QStringLiteral("HiddenMenu")));
@@ -375,6 +428,206 @@ private slots:
         QCOMPARE(kept.readAll(), "original");
     }
 
+#ifdef Q_OS_WIN
+    void busyWebsiteRequestBudget()
+    {
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("news.pdf")));
+        HtmlToPdfController controller;
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        controller.convertWebsite(site.address(QStringLiteral("/news")), target, 0, false, 15, true, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 30000);
+        QCOMPARE(completed.size(), 1);
+        QVERIFY(site.paths.contains("/news"));
+        QVERIFY(site.paths.contains("/pixel?0"));
+        QVERIFY(!site.paths.contains("/poll"));
+        QVERIFY(site.paths.size() <= HtmlPrintJob::maxRequests);
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        const auto text = pageText(pdf, 0);
+        QVERIFY(text.contains(QStringLiteral("Top stories")));
+        QVERIFY2(text.contains(QStringLiteral("Contact offline")), qPrintable(text));
+    }
+
+    void separateWebsiteSessions()
+    {
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        HtmlToPdfController controller;
+        for (int i = 0; i < 2; ++i) {
+            QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+            const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("session%1.pdf").arg(i)));
+            controller.convertWebsite(site.address(QStringLiteral("/session")), target, 0, false, 15, true, true);
+            QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 15000);
+            PDFiumProcessLock lock;
+            const auto pdf = PDFiumDocument::open(target.toLocalFile());
+            QVERIFY(pdf);
+            QVERIFY(pageText(pdf, 0).contains(QStringLiteral("Fresh")));
+        }
+    }
+
+    void oversizedGridRow()
+    {
+        QTemporaryDir dir;
+        const auto html = dir.filePath(QStringLiteral("tall.html"));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("tall.pdf")));
+        QVERIFY(writeFile(html, R"(<style>
+            body { margin:0 } main { display:grid;grid-template-columns:1fr 1fr }
+            </style><div style='height:200px'>Heading</div>
+            <main><article><img alt=''>First<div style='height:1190px'></div>Last</article>
+            <article><img alt=''>Short</article><article><img alt=''>Next</article></main>)"));
+        HtmlToPdfController controller;
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        controller.convert(QUrl::fromLocalFile(html), {}, target, 0, false, 15, true);
+        QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 15000);
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        QCOMPARE(FPDF_GetPageCount(pdf), 2);
+        QVERIFY(pageText(pdf, 0).contains(QStringLiteral("First")));
+        QVERIFY(pageText(pdf, 0).contains(QStringLiteral("Short")));
+        QVERIFY(pageText(pdf, 1).contains(QStringLiteral("Last")));
+        QVERIFY(pageText(pdf, 1).contains(QStringLiteral("Next")));
+    }
+
+    void missingWebViewRuntime()
+    {
+        QTemporaryDir dir;
+        const auto name = "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER";
+        const auto previous = qgetenv(name);
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv(name);
+            else qputenv(name, previous);
+        });
+        QVERIFY(qputenv(name, dir.path().toLocal8Bit()));
+        HtmlToPdfController controller;
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("missing.pdf")));
+        controller.convertWebsite(QStringLiteral("https://example.invalid/"), target, 0, false, 15, true, false);
+        QVERIFY(!controller.busy());
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed.first().first().toString(), QStringLiteral("HtmlWebViewRuntimeRequired"));
+        QVERIFY(!QFileInfo::exists(target.toLocalFile()));
+    }
+
+    void websiteRootWithFragment()
+    {
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        HtmlToPdfController controller;
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        for (const bool scripts : {false, true}) {
+            const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("root.pdf")));
+            controller.convertWebsite(site.address(QStringLiteral("#part")), target, 0, false, 15, true, scripts);
+            QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 15000);
+            QCOMPARE(completed.size(), 1);
+            QCOMPARE(site.rootRequests, 1);
+            PDFiumProcessLock lock;
+            const auto pdf = PDFiumDocument::open(target.toLocalFile());
+            QVERIFY(pdf);
+            QVERIFY(pageText(pdf, 0).contains(QStringLiteral("Root page")));
+            completed.clear();
+            site.rootRequests = 0;
+        }
+    }
+
+    void lazyWebsite()
+    {
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        HtmlToPdfController controller;
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("lazy.pdf")));
+        controller.convertWebsite(site.address(QStringLiteral("/lazy")), target, 2, false, 15, true, true);
+        QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 20000);
+        QVERIFY(site.paths.contains("/image.svg"));
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        QVERIFY(pageText(pdf, FPDF_GetPageCount(pdf) - 1).contains(QStringLiteral("Lazy fruit")));
+    }
+
+    void applicationExitDuringLoad()
+    {
+        const QString target = qEnvironmentVariable("TREPDF_HTML_TEST_SHUTDOWN_TARGET");
+        if (!target.isEmpty()) {
+            // This child exits via QTEST_MAIN with a live browser and pending request.
+            auto *site = new TestWebsite;
+            site->setParent(qApp);
+            QVERIFY(site->listen(QHostAddress::LocalHost));
+            auto *controller = new HtmlToPdfController(qApp);
+            controller->convertWebsite(site->address(QStringLiteral("/wait")), QUrl::fromLocalFile(target),
+                                       0, false, 15, true, true);
+            QTRY_VERIFY_WITH_TIMEOUT(site->paths.contains("/wait"), 15000);
+            QVERIFY(controller->busy());
+            return;
+        }
+        QTemporaryDir dir;
+        const auto kept = dir.filePath(QStringLiteral("kept.pdf"));
+        QVERIFY(writeFile(kept, "existing"));
+        QProcess child;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("TREPDF_HTML_TEST_SHUTDOWN_TARGET"), kept);
+        child.setProcessEnvironment(env);
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("applicationExitDuringLoad")});
+        QVERIFY(child.waitForFinished(30000));
+        QCOMPARE(child.exitStatus(), QProcess::NormalExit);
+        QVERIFY2(child.exitCode() == 0, child.readAllStandardOutput().constData());
+        QFile file(kept);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), "existing");
+    }
+#endif
+
+    // Optional visual acceptance run. The automated suite uses TestWebsite.
+    void websiteSamples()
+    {
+        const auto address = qEnvironmentVariable("TREPDF_HTML_SAMPLE_URL");
+        const QDir output(qEnvironmentVariable("TREPDF_HTML_SAMPLE_DIR"));
+        if (address.isEmpty() || !qEnvironmentVariableIsSet("TREPDF_HTML_SAMPLE_DIR"))
+            QSKIP("Set the sample URL and an empty output directory to export four visual samples.");
+        QVERIFY(output.exists());
+        HtmlToPdfController controller;
+        for (const int paper : {0, 2}) {
+            for (const bool scripts : {false, true}) {
+                const QString name = QStringLiteral("%1-js-%2.pdf")
+                    .arg(paper == 0 ? "A4" : "A3", scripts ? "on" : "off");
+                const auto file = output.filePath(name);
+                QVERIFY(!QFileInfo::exists(file));
+                QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+                QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+                controller.convertWebsite(address, QUrl::fromLocalFile(file), paper, false, 15, true, scripts);
+                QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), HtmlPrintJob::timeoutMs + 5000);
+                QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+                QCOMPARE(completed.size(), 1);
+            }
+        }
+    }
+
+    void cancelOnDestruction()
+    {
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("existing.pdf")));
+        QVERIFY(writeFile(target.toLocalFile(), "existing"));
+        {
+            HtmlToPdfController controller;
+            controller.convertWebsite(site.address(QStringLiteral("/wait")), target, 0, false, 15, true, true);
+            QTRY_VERIFY_WITH_TIMEOUT(site.paths.contains("/wait"), 15000);
+        }
+        QCoreApplication::processEvents();
+        QFile saved(target.toLocalFile());
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QCOMPARE(saved.readAll(), "existing");
+    }
+
     void invalidAndCancelled()
     {
         QTemporaryDir dir;
@@ -389,7 +642,15 @@ private slots:
         controller.convert(QUrl(QStringLiteral("https://example.com/")), {}, output, 0, false, 10, false);
         controller.convert(input, QUrl::fromLocalFile(QDir::tempPath()), output, 0, false, 10, false);
         const auto alias = QUrl::fromLocalFile(dir.filePath(QStringLiteral("alias.pdf")));
+#ifdef Q_OS_WIN
+        // QFile::link creates a shell shortcut on Windows, not a filesystem alias.
+        std::error_code error;
+        std::filesystem::create_hard_link(QFileInfo(input.toLocalFile()).filesystemFilePath(),
+                                          QFileInfo(alias.toLocalFile()).filesystemFilePath(), error);
+        QVERIFY2(!error, error.message().c_str());
+#else
         QVERIFY(QFile::link(input.toLocalFile(), alias.toLocalFile()));
+#endif
         controller.convert(input, {}, alias, 0, false, 10, false);
         controller.convert(input, {}, output, 0, false, -1, false);
         QCOMPARE(failed.size(), 5);

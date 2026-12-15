@@ -5790,6 +5790,11 @@ PDF가 저장되지 않았습니다. 편집 내용은 유지됩니다.</translat
         <source>Choose the folder containing the HTML file.</source>
         <translation>HTML 파일이 있는 폴더를 선택하세요.</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>HTML을 PDF로 변환하려면 Microsoft Edge WebView2 Runtime을 설치하거나 업데이트하세요.</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>

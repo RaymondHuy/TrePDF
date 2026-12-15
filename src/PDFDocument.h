@@ -46,6 +46,7 @@ class PDFDocument : public QObject
 public:
     explicit PDFDocument(QObject *parent = nullptr);
     ~PDFDocument() override;
+    static void ensurePdfiumRuntime();
 
     QUrl source() const;
     int pageCount() const;

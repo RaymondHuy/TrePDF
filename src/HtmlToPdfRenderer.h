@@ -10,8 +10,15 @@
 
 struct HtmlPrintJob
 {
+#ifdef Q_OS_WIN
+    static constexpr int timeoutMs = 90'000;
+#else
+    static constexpr int timeoutMs = 60'000;
+#endif
     static constexpr int maxPages = 10000;
     static constexpr qint64 maxFileBytes = 16 * 1024 * 1024;
+    static constexpr qint64 maxTotalBytes = 64 * 1024 * 1024;
+    static constexpr int maxRequests = 512;
     static constexpr int maxRedirects = 5;
 
     QTemporaryDir directory;
@@ -38,6 +45,10 @@ struct DownloadedHtml
 
 // Only for static website input. The renderer owns and cancels the network session.
 void downloadHtmlPage(QObject *owner, const QUrl &url, std::function<void(DownloadedHtml)> done);
+
+#ifdef Q_OS_WIN
+bool htmlWebViewRuntimeAvailable();
+#endif
 
 // Owned on the GUI thread. Destroying the renderer detaches pending callbacks.
 std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob> request,

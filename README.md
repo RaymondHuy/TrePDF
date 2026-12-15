@@ -32,7 +32,7 @@ Edits are staged as document drafts with Undo/Redo and Discard. Save and Save As
 persist supported changes and reopen the result. Each document tab keeps its own
 editing history and view state.
 
-On macOS, **Convert → HTML to PDF** works even with no PDF open.
+On Windows and macOS, **Convert → HTML to PDF** works even with no PDF open.
 
 - **Local HTML file** opens an `.html` or `.htm` file offline by default.
   To include relative images, CSS and fonts, select the folder containing the
@@ -47,14 +47,17 @@ On macOS, **Convert → HTML to PDF** works even with no PDF open.
   the content. Each conversion uses a temporary browsing session. Sign-in is
   unsupported. Content that requires interaction or loads late may be missing.
 
-Choose the paper size, orientation, margins and PDF destination. WebKit uses the
-print layout. In regular CSS grids of image cards, TrePDF keeps each row of
+Choose A4, A3 or US Letter, orientation, margins and a PDF destination.
+WebView2 on Windows and WebKit on macOS print selectable text and hyperlinks.
+In regular CSS grids of image cards, TrePDF keeps each row of
 images and captions together. A row that fits on a fresh page moves there if
 the current page has too little space. Rows taller than a page and complex
 grids with spanning cells can still split.
-Printing backgrounds is available on macOS 13.3 and later.
-Loading and printing time out after 60 seconds. Cancelling before the final
-save leaves the destination unchanged.
+Printing backgrounds is available on Windows and on macOS 13.3 and later.
+Windows requires the installed Microsoft Edge WebView2 Runtime. See the
+[Windows dependency and test instructions](docs/windows-clion.md#html-to-pdf).
+Loading and printing time out after 90 seconds on Windows and 60 seconds on
+macOS. Cancelling before the final save leaves the destination unchanged.
 
 ### Beta limitations
 

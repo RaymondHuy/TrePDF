@@ -141,7 +141,7 @@ void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
     QVERIFY(ribbon->setProperty("currentIndex", 6));
     QQuickItem *button = nullptr;
     QTRY_VERIFY((button = root->findChild<QQuickItem *>(QStringLiteral("htmlToPdfButton"))));
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     QVERIFY(button->isVisible() && button->isEnabled());
     QCOMPARE(tabs->count(), 0);
     QVERIFY(!root->findChild<QObject *>(QStringLiteral("htmlToPdfDialog")));
@@ -186,7 +186,8 @@ void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
     QVERIFY(QMetaObject::invokeMethod(dialog, "convertTo", Q_ARG(QUrl, used)));
     QVERIFY(!dialog->property("errorText").toString().isEmpty());
     QVERIFY(!dialog->property("busy").toBool());
-    if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
+    if (QGuiApplication::platformName() == QStringLiteral("cocoa")
+        || QGuiApplication::platformName() == QStringLiteral("windows")) {
         QVERIFY(QMetaObject::invokeMethod(dialog, "convertTo", Q_ARG(QUrl, output)));
         QTRY_COMPARE_WITH_TIMEOUT(tabs->count(), 2, 15000);
         QCOMPARE(tabs->currentSession()->document()->source(), canonicalUrl(output.toLocalFile()));

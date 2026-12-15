@@ -5790,6 +5790,11 @@ PDF 未保存。您的编辑内容已保留。</translation>
         <source>Choose the folder containing the HTML file.</source>
         <translation>请选择包含 HTML 文件的文件夹。</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>请安装或更新 Microsoft Edge WebView2 运行时，以将 HTML 转换为 PDF。</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>

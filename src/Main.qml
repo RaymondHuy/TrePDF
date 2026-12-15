@@ -2513,7 +2513,8 @@ AppWindow {
             onExcelExportRequested: window.requestExcelExport()
             onOcrRequested: window.showOCRPanel()
             onHtmlToPdfRequested: {
-                if (Qt.platform.os === "osx" && !window.fileOpenBlocked && window.prepareActiveWorkspace())
+                if ((Qt.platform.os === "osx" || Qt.platform.os === "windows")
+                    && !window.fileOpenBlocked && window.prepareActiveWorkspace())
                     htmlDialogLoader.active = true
             }
             onMergePdfRequested: window.requestMergePdf()

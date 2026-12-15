@@ -69,7 +69,7 @@ Flickable {
         }
 
         RibbonGroup {
-            visible: Qt.platform.os === "osx"
+            visible: Qt.platform.os === "osx" || Qt.platform.os === "windows"
             theme: root.theme
             //% "New PDF"
             title: qsTrId("NewPdf")

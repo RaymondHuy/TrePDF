@@ -5747,6 +5747,11 @@ Tiếng Việt: Nguyễn Ánh — 0123456789</source>
         <source>Choose the folder containing the HTML file.</source>
         <translation>เลือกโฟลเดอร์ที่มีไฟล์ HTML</translation>
     </message>
+    <message id="HtmlWebViewRuntimeRequired">
+        <location filename="../src/HtmlToPdfController.cpp" line="187"/>
+        <source>Install or update Microsoft Edge WebView2 Runtime to convert HTML to PDF.</source>
+        <translation>ติดตั้งหรืออัปเดต Microsoft Edge WebView2 Runtime เพื่อแปลง HTML เป็น PDF</translation>
+    </message>
     <message id="HtmlConversionFailed">
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>
