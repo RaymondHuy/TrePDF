@@ -153,7 +153,7 @@ jobs:
           fi
           cmake -S . -B build/uat -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_TESTING=OFF \
+            -DBUILD_TESTING=${{ runner.os == 'Windows' && 'ON' || 'OFF' }} \
             -DTREPDF_DEPLOY_RUNTIME=ON \
             "-DTREPDF_VERSION=$TREPDF_VERSION" \
             "-DQt6_DIR=$QT_ROOT_DIR/lib/cmake/Qt6" \
@@ -166,6 +166,12 @@ jobs:
 
       - name: Build
         run: cmake --build build/uat --target trepdf --parallel 3
+
+      - name: Test Windows HTML conversion with a local HTTP server
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build/uat --target trepdf_html_tests --parallel 3
+          ctest --test-dir build/uat -R '^HtmlToPdfTests$' --output-on-failure
 
       - name: Deploy runtime
         run: |
