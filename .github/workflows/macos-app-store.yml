@@ -107,6 +107,7 @@ jobs:
           qt="$RUNNER_TEMP/store-qt"
           cmake -S . -B build/store -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=OFF -DTREPDF_DEPLOY_RUNTIME=ON -DTREPDF_MAC_APP_STORE=ON \
+            -DTREPDF_MACOS_SOFTWARE_RENDERING=ON \
             "-DTREPDF_VERSION=$TREPDF_VERSION" "-DQt6_DIR=$qt/lib/cmake/Qt6" \
             "-DCMAKE_PREFIX_PATH=$qt" "-DPDFium_ROOT=$PDFium_ROOT" \
             "-DQPDF_ROOT=$QPDF_ROOT" "-DOCR_ROOT=$OCR_ROOT" \
