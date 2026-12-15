@@ -12,6 +12,7 @@ project(TrePDF
 
 option(TREPDF_DEPLOY_RUNTIME "Install Qt, QML and PDF runtime dependencies for distribution" OFF)
 option(TREPDF_WINDOWS_SOFTWARE_RENDERING "Use the Qt Quick software renderer on Windows" OFF)
+option(TREPDF_MACOS_SOFTWARE_RENDERING "Use the Qt Quick software renderer on macOS" OFF)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -219,6 +220,9 @@ endif()
 set(TREPDF_DEFAULT_UI_LANGUAGE "vi")
 if(APPLE AND NOT IOS)
     option(TREPDF_MAC_APP_STORE "Build TrePDF for the Mac App Store" OFF)
+    if(TREPDF_MACOS_SOFTWARE_RENDERING)
+        set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS TREPDF_MACOS_SOFTWARE_RENDERING)
+    endif()
     if(TREPDF_MAC_APP_STORE)
         set(TREPDF_DEFAULT_UI_LANGUAGE "en")
     endif()

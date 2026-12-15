@@ -166,7 +166,7 @@ root_paths=()
 while IFS= read -r item; do root_paths+=("$item"); done <<< "$roots"
 cmake -S "$repo_dir" -B "$build_dir" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DTREPDF_BUILD_WEB=OFF \
-    -DTREPDF_DEPLOY_RUNTIME=ON "-DTREPDF_VERSION=$version" \
+    -DTREPDF_DEPLOY_RUNTIME=ON -DTREPDF_MACOS_SOFTWARE_RENDERING=ON "-DTREPDF_VERSION=$version" \
     "-DQt6_DIR=$qt_root/lib/cmake/Qt6" "-DCMAKE_PREFIX_PATH=$qt_root" \
     "-DPDFium_ROOT=${root_paths[0]}" "-DQPDF_ROOT=${root_paths[1]}" "-DOCR_ROOT=${root_paths[2]}" \
     "-DCMAKE_OSX_ARCHITECTURES=$architecture" "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment_target" \

@@ -337,6 +337,7 @@ class MacOSPackagingTests(unittest.TestCase):
     def test_universal_smoke_uses_cocoa_without_runner_library_paths(self):
         with patch.object(package_uat.subprocess, "Popen") as launch, \
                 patch.dict(os.environ, {"QT_PLUGIN_PATH": "/runner/qt/plugins",
+                                        "QT_QUICK_BACKEND": "software",
                                         "DYLD_LIBRARY_PATH": "/runner/dependencies"}), \
                 contextlib.redirect_stdout(io.StringIO()):
             process = launch.return_value
@@ -346,6 +347,8 @@ class MacOSPackagingTests(unittest.TestCase):
         self.assertEqual(launch.call_args.args[0], [str(self.app / "Contents/MacOS/Tre PDF")])
         environment = launch.call_args.kwargs["env"]
         self.assertEqual(environment["QT_QPA_PLATFORM"], "cocoa")
+        self.assertEqual(environment["QSG_INFO"], "1")
+        self.assertNotIn("QT_QUICK_BACKEND", environment)
         self.assertNotIn("QT_PLUGIN_PATH", environment)
         self.assertNotIn("DYLD_LIBRARY_PATH", environment)
         process.terminate.assert_called_once()

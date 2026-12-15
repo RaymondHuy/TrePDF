@@ -132,6 +132,12 @@ The Windows job builds with `-DTREPDF_WINDOWS_SOFTWARE_RENDERING=ON`. The
 downloaded executable selects Qt Quick software rendering at startup, including
 when launched from Explorer. Local builds leave this option off by default.
 
+The macOS UAT jobs (Apple Silicon, Intel and Universal), Mac App Store and
+TestFlight builds, and `pipelines/build-macos.sh` use
+`-DTREPDF_MACOS_SOFTWARE_RENDERING=ON`. The app selects the Qt Quick software
+renderer at startup, including when launched from Finder. Ordinary CMake and
+CLion builds keep Qt's default renderer unless this option is enabled.
+
 These packaging changes apply to new runs of the updated workflow. After pushing
 these changes, choose **Run workflow** and the updated branch. **Re-run jobs**
 on an older run uses that run's old workflow and retains its previous packaging.
@@ -282,8 +288,10 @@ and ZIP checksum. The local
 produce ZIP packages.
 
 [`package_uat.py`](../scripts/ci/package_uat.py) launches the staged app from a
-temporary working directory with external Qt/library paths cleared and the
-software backend enabled (Cocoa on macOS, offscreen on Windows/Linux).
+temporary working directory with external Qt/library paths cleared. On macOS
+the check uses Cocoa and `QSG_INFO=1` to log the packaged app's renderer
+without setting `QT_QUICK_BACKEND`. Windows and Linux use the offscreen
+platform with the software backend.
 It rejects early exits and common QML/plugin loading failures before archiving.
 The Windows job also runs `HtmlToPdfTests`. The startup check alone does not
 verify the backend used when launching the downloaded application.

@@ -150,9 +150,11 @@ def smoke_test(executable: Path, target: str) -> None:
             str(path) for path in (system_root / "System32", system_root))
     else:
         environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
-    # macdeployqt ships Cocoa; its default deployment does not include offscreen.
-    environment.update(QT_QPA_PLATFORM="cocoa" if target in MACOS_ARCHITECTURES else "offscreen",
-                       QT_QUICK_BACKEND="software")
+    if target in MACOS_ARCHITECTURES:
+        # Exercise the packaged app's renderer choice and log it without overriding it.
+        environment.update(QT_QPA_PLATFORM="cocoa", QSG_INFO="1")
+    else:
+        environment.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
     with tempfile.TemporaryDirectory(prefix="trepdf-uat-") as temporary:
         # Also launch outside the install tree to catch working-directory assumptions.
         with tempfile.TemporaryFile() as log:
