@@ -149,7 +149,8 @@ jobs:
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             options+=("-DCMAKE_OSX_ARCHITECTURES=$MACOS_ARCHITECTURE" "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET")
           elif [[ "$RUNNER_OS" == "Windows" ]]; then
-            options+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DZLIB_ROOT=$ZLIB_ROOT")
+            options+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DZLIB_ROOT=$ZLIB_ROOT"
+                      -DTREPDF_WINDOWS_SOFTWARE_RENDERING=ON)
           fi
           cmake -S . -B build/uat -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
