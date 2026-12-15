@@ -18,6 +18,7 @@ Dialog {
     readonly property bool busy: controller.busy
     readonly property bool hasFile: sourceFile.toString().length > 0
     readonly property bool websiteMode: websiteOption.checked
+    readonly property bool webPage: paper.currentIndex === HtmlToPdfController.WebPageAuto
     readonly property bool validSource: websiteMode ? controller.validWebsite(address.text) : hasFile
     signal converted(url target)
 
@@ -49,7 +50,7 @@ Dialog {
         } else {
             controller.convert(sourceFile, resourceFolder, target, paper.currentIndex,
                                orientation.currentIndex === 1, marginInput.value,
-                               backgrounds.checked, online.checked)
+                               backgrounds.checked, online.checked, fileScripts.checked)
         }
     }
 
@@ -63,6 +64,7 @@ Dialog {
         errorText = ""
         resourceFolder = ""
         online.checked = false
+        fileScripts.checked = false
     }
 
     HtmlToPdfController {
@@ -193,6 +195,16 @@ Dialog {
         }
 
         CheckBox {
+            id: fileScripts
+            objectName: "htmlEnableFileScripts"
+            visible: !root.websiteMode
+            enabled: root.hasFile && !root.busy
+            checked: false
+            //% "Enable JavaScript for this file"
+            text: qsTrId("HtmlEnableFileScripts")
+        }
+
+        CheckBox {
             id: scripts
             objectName: "htmlEnableScripts"
             visible: root.websiteMode
@@ -204,17 +216,23 @@ Dialog {
         Label {
             Layout.fillWidth: true
             readonly property bool invalid: root.websiteMode && address.text.trim().length > 0 && !root.validSource
+            readonly property string fileHint: online.checked
+                //% "Remote servers will receive requests for these resources. Scripts stay disabled."
+                ? qsTrId("HtmlOnlineHint")
+                //% "Only local files are used. Scripts and online content are disabled."
+                : qsTrId("HtmlOfflineHint")
+            readonly property string scriptHint: online.checked
+                //% "Only run trusted files. Online images, styles and fonts send requests to remote servers."
+                ? qsTrId("HtmlFileScriptsOnlineHint")
+                //% "Only run trusted files. Select the HTML folder to include local scripts."
+                : qsTrId("HtmlFileScriptsHint")
             text: invalid
                 //% "Enter an HTTP or HTTPS URL without a username or password."
                 ? qsTrId("HtmlInvalidAddress")
                 : root.websiteMode
                     //% "Use JavaScript only for websites you trust. Sign-in is not supported."
                     ? qsTrId("HtmlWebsiteHint")
-                    : online.checked
-                        //% "Remote servers will receive requests for these resources. Scripts stay disabled."
-                        ? qsTrId("HtmlOnlineHint")
-                        //% "Only local files are used. Scripts and online content are disabled."
-                        : qsTrId("HtmlOfflineHint")
+                    : fileScripts.checked ? scriptHint : fileHint
             color: invalid ? "#b3261e" : root.theme.ribbonTextColor
             wrapMode: Text.Wrap
         }
@@ -236,12 +254,18 @@ Dialog {
                     objectName: "htmlPaperSize"
                     Layout.fillWidth: true
                     Accessible.name: paperLabel.text
+                    implicitContentWidthPolicy: ComboBox.WidestText
+                    popup.width: Math.max(paper.width, Math.min(scroll.availableWidth, paper.implicitWidth))
                     model: ["A4",
                         //% "US Letter"
-                        qsTrId("HtmlLetter"), "A3"]
+                        qsTrId("HtmlLetter"), "A3",
+                        //% "Web page (Auto)"
+                        qsTrId("HtmlWebPageAuto")]
+                    onCurrentIndexChanged: root.errorText = ""
                 }
             }
             ColumnLayout {
+                visible: !root.webPage
                 Layout.fillWidth: true
                 Label {
                     id: orientationLabel
@@ -262,6 +286,7 @@ Dialog {
                 }
             }
             ColumnLayout {
+                visible: !root.webPage
                 Layout.fillWidth: true
                 Label {
                     id: marginsLabel

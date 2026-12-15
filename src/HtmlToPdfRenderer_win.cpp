@@ -11,7 +11,6 @@
 #include <QFutureWatcher>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMimeDatabase>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QScopeGuard>
@@ -127,9 +126,8 @@ LocalResource readLocal(const HtmlPrintJob &job, const QUrl &url, std::atomic<qi
                 return {};
         }
         path = QFileInfo(job.source).dir().filePath(relative);
-        mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name();
-        if (mime != QStringLiteral("text/css") && !mime.startsWith(QStringLiteral("image/"))
-            && !mime.startsWith(QStringLiteral("font/")))
+        mime = job.localAssetMimeType(path);
+        if (mime.isEmpty())
             return {};
     }
     // Verify the opened handle, so a junction/symlink swap cannot redirect the read.
@@ -194,7 +192,7 @@ class EdgeRenderer final : public QObject {
     }
 
 public:
-    EdgeRenderer(std::shared_ptr<const HtmlPrintJob> job, std::function<void(bool)> done)
+    EdgeRenderer(std::shared_ptr<HtmlPrintJob> job, std::function<void(bool)> done)
         : m_job(std::move(job)), m_done(std::move(done)) {}
 
     ~EdgeRenderer() override
@@ -261,14 +259,16 @@ private:
         check(settings->put_IsWebMessageEnabled(FALSE));
         check(settings->put_AreDefaultScriptDialogsEnabled(FALSE));
         check(settings->put_AreDevToolsEnabled(FALSE));
-        const auto content = (m_job->paperPoints - QSizeF(2*m_job->marginPoints, 2*m_job->marginPoints)) * (96.0/72);
-        const double width = m_job->website.isEmpty() ? content.width() : qMax(1100.0, content.width());
-        m_scale = content.width()/width;
-        const int height = qRound(content.height()/m_scale);
-        check(m_controller->put_Bounds({0, 0, qRound(width), height}));
+        const auto viewport = m_job->viewportPixels();
+        if (!m_job->webPage)
+            m_scale = (m_job->paperPoints.width() - 2 * m_job->marginPoints)
+                / HtmlPrintJob::pointsPerPixel / viewport.width();
+        const int width = qRound(viewport.width());
+        const int height = qRound(viewport.height());
+        check(m_controller->put_Bounds({0, 0, width, height}));
         // Use CSS pixels independent of the monitor on which TrePDF is running.
         installPolicies();
-        protocol(L"Emulation.setDeviceMetricsOverride", {{"width", qRound(width)}, {"height", height},
+        protocol(L"Emulation.setDeviceMetricsOverride", {{"width", width}, {"height", height},
             {"deviceScaleFactor", 1}, {"mobile", false}}, [this](const Json &) { monitorTransfers(); });
     }
 
@@ -300,7 +300,7 @@ private:
             }).Get()));
     }
     std::unique_ptr<QObject> m_callbacks = std::make_unique<QObject>();
-    std::shared_ptr<const HtmlPrintJob> m_job;
+    std::shared_ptr<HtmlPrintJob> m_job;
     std::function<void(bool)> m_done;
     std::shared_ptr<BrowserFolder> m_folder = std::make_shared<BrowserFolder>();
     std::shared_ptr<std::atomic<qint64>> m_remaining =
@@ -333,7 +333,7 @@ void EdgeRenderer::installPolicies()
             BOOL redirect = FALSE;
             check(args->get_IsRedirected(&redirect));
             const bool allowed = !m_loaded && (m_started
-                ? redirect && m_job->allowScripts && HtmlPrintJob::acceptsWebsite(url)
+                ? redirect && !m_job->website.isEmpty() && m_job->allowScripts && HtmlPrintJob::acceptsWebsite(url)
                     && (m_page.scheme() != "https" || url.scheme() == "https")
                     && ++m_redirects <= HtmlPrintJob::maxRedirects
                 : url.matches(m_page, QUrl::RemoveFragment));
@@ -481,6 +481,7 @@ void EdgeRenderer::resource(ICoreWebView2WebResourceRequestedEventArgs *args)
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT kind;
     check(args->get_ResourceContext(&kind));
     const bool document = kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT;
+    const bool dynamicWebsite = !m_job->website.isEmpty() && m_job->allowScripts;
     const bool asset = kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE
         || kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET || kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT;
     // A live feed may keep polling while we scroll to trigger lazy images.
@@ -494,10 +495,10 @@ void EdgeRenderer::resource(ICoreWebView2WebResourceRequestedEventArgs *args)
     const bool background = !document && !asset;
     const bool reserve = m_loaded && background && m_requests >= HtmlPrintJob::maxRequests / 2
         && m_backgroundRequests >= HtmlPrintJob::maxRequests / 8;
-    if (m_requests >= HtmlPrintJob::maxRequests || (m_job->allowScripts && (notPrinted || reserve))) {
+    if (m_requests >= HtmlPrintJob::maxRequests || (dynamicWebsite && (notPrinted || reserve))) {
         ++m_skipped;
         respond(args, {});
-        if (!m_job->allowScripts || (document && !m_loaded))
+        if (!dynamicWebsite || (document && !m_loaded))
             finish(false);
         else if (m_loaded && m_delayedReplies < 32
                  && (kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST
@@ -513,7 +514,7 @@ void EdgeRenderer::resource(ICoreWebView2WebResourceRequestedEventArgs *args)
     }
     ++m_requests;
     if (background) ++m_backgroundRequests;
-    if ((document || !m_job->allowScripts)
+    if ((document || !dynamicWebsite)
         && stringProperty(request.Get(), &ICoreWebView2WebResourceRequest::get_Method) != "GET") {
         respond(args, {});
         return;
@@ -535,7 +536,9 @@ void EdgeRenderer::resource(ICoreWebView2WebResourceRequestedEventArgs *args)
             respond(args, {});
         return;
     }
-    if ((!asset && !(document && url == localDocument)) || url.authority() != localDocument.authority()
+    const bool localScript = kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT
+        && m_job->allowScripts && m_job->allowAssets;
+    if ((!asset && !localScript && !(document && url == localDocument)) || url.authority() != localDocument.authority()
         || url.scheme() != localDocument.scheme()) {
         respond(args, {});
         return;
@@ -548,9 +551,7 @@ void EdgeRenderer::resource(ICoreWebView2WebResourceRequestedEventArgs *args)
     connect(watcher, &QFutureWatcher<LocalResource>::finished, this,
         [this, watcher, args = ComPtr<ICoreWebView2WebResourceRequestedEventArgs>(args), completion, document] {
             watcher->deleteLater();
-            const QString sources = m_job->allowOnline ? "'self' data: https: http:" : "'self' data:";
-            const auto policy = "Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; "
-                "style-src 'unsafe-inline' " + sources + "; img-src " + sources + "; font-src " + sources
+            const auto policy = "Content-Security-Policy: " + m_job->localContentPolicy(QStringLiteral("'self'"))
                 + "\r\nReferrer-Policy: no-referrer\r\nX-DNS-Prefetch-Control: off";
             try {
                 const auto result = watcher->result();
@@ -572,21 +573,8 @@ void EdgeRenderer::prepare()
         if (mime != "text/html" && mime != "application/xhtml+xml") throw ComError{};
         protocol(L"Page.createIsolatedWorld", {{"frameId", frame["id"]}, {"worldName", "TrePDF print"}},
             [this](const Json &world) {
-                const auto expression = QStringLiteral(R"JS((async function(website,dynamicPage,countLimit,fileLimit,byteLimit){
+                const auto expression = QStringLiteral(R"JS((async function(website,dynamicPage,countLimit,fileLimit,byteLimit,webPage,backgrounds){
                     const chromium = true;
-                    // Trigger viewport-driven image loaders and entrance effects. Bound
-                    // both traversal and time so infinite scrolling cannot extend the job.
-                    if (dynamicPage) {
-                        const root = document.scrollingElement;
-                        const step = Math.max(1, Math.floor(innerHeight * 0.85));
-                        const end = Math.min(root.scrollHeight - innerHeight, step * 48);
-                        const deadline = performance.now() + 3500;
-                        for (let y = 0; y < end && performance.now() < deadline; y += step) {
-                            window.scrollTo({top: Math.min(y + step, end), behavior: 'instant'});
-                            await new Promise(resolve => setTimeout(resolve, 40));
-                        }
-                        window.scrollTo({top: 0, behavior: 'instant'});
-                    }
                     // Chromium can print a fixed, offscreen skip link at the end of each sheet.
                     if (website) {
                         for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -597,11 +585,22 @@ void EdgeRenderer::prepare()
                     }
                 )JS")
                     + QString::fromLatin1(htmlPrintPreparation)
-                    + QStringLiteral("})(%1,%2,%3,%4,%5)").arg(!m_job->website.isEmpty()).arg(m_job->allowScripts)
-                        .arg(HtmlPrintJob::maxRequests).arg(HtmlPrintJob::maxFileBytes).arg(HtmlPrintJob::maxTotalBytes);
+                    + QStringLiteral("})(%1,%2,%3,%4,%5,%6,%7)").arg(!m_job->website.isEmpty()).arg(m_job->allowScripts)
+                        .arg(HtmlPrintJob::maxRequests).arg(HtmlPrintJob::maxFileBytes).arg(HtmlPrintJob::maxTotalBytes)
+                        .arg(m_job->webPage).arg(m_job->backgrounds);
                 protocol(L"Runtime.evaluate", {{"expression", expression}, {"contextId", world["executionContextId"]},
                     {"awaitPromise", true}, {"returnByValue", true}}, [this](const Json &result) {
-                        if (!result["result"].toObject()["value"].toBool()) {
+                        const auto value = result["result"].toObject()["value"];
+                        if (m_job->webPage && value.isObject()) {
+                            const auto size = value.toObject();
+                            if (!m_job->setWebPageSize(size["width"].toInt(), size["height"].toInt()))
+                                throw ComError{};
+                            // Keep screen-only content visible in Chromium's PDF compositor.
+                            protocol(L"Emulation.setEmulatedMedia", {{"media", "screen"}},
+                                     [this](const Json &) { print(); });
+                            return;
+                        }
+                        if (m_job->webPage || !value.toBool()) {
                             qCDebug(htmlLog) << "Page preparation rejected";
                             throw ComError{};
                         }
@@ -645,7 +644,7 @@ bool htmlWebViewRuntimeAvailable()
     return comparison >= 0;
 }
 
-std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob> job, std::function<void(bool)> done)
+std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<HtmlPrintJob> job, std::function<void(bool)> done)
 {
     auto renderer = std::make_unique<EdgeRenderer>(std::move(job), std::move(done));
     QTimer::singleShot(0, renderer.get(), [r = renderer.get()] {

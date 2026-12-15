@@ -8,6 +8,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QMimeDatabase>
 #include <QOperatingSystemVersion>
 #include <QPageSize>
 
@@ -15,8 +16,6 @@
 #include <filesystem>
 
 namespace {
-constexpr qint64 maxOutputBytes = 256 * 1024 * 1024;
-
 bool localFile(const QUrl &url)
 {
     return url.isLocalFile() && url.authority().isEmpty() && !url.hasQuery()
@@ -29,6 +28,12 @@ QString conversionError()
     //% "Could not convert this HTML file. Check the file and try again."
     return qtTrId("HtmlConversionFailed");
 }
+
+QString pageSizeError()
+{
+    //% "This content cannot fit on one PDF page. Choose A4, US Letter or A3."
+    return qtTrId("HtmlWebPageSizeError");
+}
 } // namespace
 
 bool HtmlPrintJob::acceptsWebsite(const QUrl &url)
@@ -36,6 +41,61 @@ bool HtmlPrintJob::acceptsWebsite(const QUrl &url)
     return url.isValid() && !url.host().isEmpty() && url.userInfo().isEmpty()
         && (url.scheme() == QStringLiteral("https") || url.scheme() == QStringLiteral("http"))
         && url.port() != 0 && url.toEncoded().size() <= 8192;
+}
+
+QString HtmlPrintJob::localContentPolicy(const QString &origin) const
+{
+    // The online grant covers images, styles and fonts only. Script sources
+    // never inherit it, and workers must not fall back to script-src.
+    QString assets = origin + QStringLiteral(" data:");
+    if (allowOnline)
+        assets += QStringLiteral(" https: http:");
+    QString scripts = QStringLiteral("'none'");
+    if (allowScripts) {
+        scripts = QStringLiteral("'unsafe-inline'");
+        if (allowAssets)
+            scripts += QLatin1Char(' ') + origin;
+    }
+    return QStringLiteral("default-src 'none'; base-uri 'none'; form-action 'none'; "
+                          "worker-src 'none'; script-src %1; style-src 'unsafe-inline' %2; "
+                          "img-src %2; font-src %2").arg(scripts, assets);
+}
+
+QString HtmlPrintJob::localAssetMimeType(const QString &path) const
+{
+    if (!allowAssets)
+        return {};
+    const auto suffix = QFileInfo(path).suffix().toLower();
+    if (allowScripts && (suffix == QStringLiteral("js") || suffix == QStringLiteral("mjs")))
+        return QStringLiteral("text/javascript");
+    const auto mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name();
+    if (mime == QStringLiteral("text/css") || mime.startsWith(QStringLiteral("image/"))
+        || mime.startsWith(QStringLiteral("font/")))
+        return mime;
+    return {};
+}
+
+QSizeF HtmlPrintJob::viewportPixels() const
+{
+    if (webPage)
+        return {1440, 900};
+    auto size = (paperPoints - QSizeF(2 * marginPoints, 2 * marginPoints)) / pointsPerPixel;
+    // Keep desktop navigation visible even with narrow paper.
+    if (!website.isEmpty() && size.width() < 1100)
+        size *= 1100 / size.width();
+    return size;
+}
+
+bool HtmlPrintJob::setWebPageSize(int width, int height)
+{
+    // Keep the media box within 14,400 PDF points per side and bound the drawing area.
+    constexpr int maxSide = 19'200;
+    constexpr int maxArea = 32'000'000;
+    sizeError = width < 1 || height < 1 || width > maxSide || height > maxSide
+        || width * height > maxArea;
+    if (!sizeError)
+        paperPoints = QSizeF(width, height) * pointsPerPixel;
+    return !sizeError;
 }
 
 struct HtmlToPdfController::Job
@@ -48,7 +108,7 @@ struct HtmlToPdfController::Job
     bool publish()
     {
         QFile file(request->staging());
-        if (!file.open(QIODevice::ReadOnly) || file.size() <= 0 || file.size() > maxOutputBytes)
+        if (!file.open(QIODevice::ReadOnly) || file.size() <= 0 || file.size() > HtmlPrintJob::maxOutputBytes)
             return false;
         {
             PDFDocument::ensurePdfiumRuntime();
@@ -60,7 +120,15 @@ struct HtmlToPdfController::Job
             FPDF_PAGE page = FPDF_LoadPage(document, 0);
             if (!page)
                 return false;
+            if (request->webPage) {
+                // Reject pagination, clipping or a fallback to the printer's default paper.
+                const auto size = request->paperPoints;
+                request->sizeError = pages != 1 || qAbs(FPDF_GetPageWidthF(page) - size.width()) > 2
+                    || qAbs(FPDF_GetPageHeightF(page) - size.height()) > 2;
+            }
             FPDF_ClosePage(page);
+            if (request->sizeError)
+                return false;
         }
         PDFAtomicSaveFile output(target.toLocalFile());
         if (state != Running || QFileInfo(target.toLocalFile()).isSymLink()
@@ -137,7 +205,7 @@ void HtmlToPdfController::convertWebsite(const QString &address, const QUrl &tar
 
 void HtmlToPdfController::convert(const QUrl &source, const QUrl &folder, const QUrl &target,
                                   int paper, bool landscape, int marginMm, bool backgrounds,
-                                  bool allowOnline)
+                                  bool allowOnline, bool allowScripts)
 {
     if (busy())
         return;
@@ -159,13 +227,14 @@ void HtmlToPdfController::convert(const QUrl &source, const QUrl &folder, const 
     job->request->source = input.canonicalFilePath();
     job->request->allowAssets = !folder.isEmpty();
     job->request->allowOnline = allowOnline;
+    job->request->allowScripts = allowScripts;
     start(std::move(job), target, paper, landscape, marginMm, backgrounds);
 }
 
 void HtmlToPdfController::start(std::shared_ptr<Job> job, const QUrl &target, int paper,
                                 bool landscape, int marginMm, bool backgrounds)
 {
-    if (paper < 0 || paper > 2 || marginMm < 0 || marginMm > 50) {
+    if (paper < A4 || paper > WebPageAuto || marginMm < 0 || marginMm > 50) {
         emit failed(conversionError());
         return;
     }
@@ -188,14 +257,16 @@ void HtmlToPdfController::start(std::shared_ptr<Job> job, const QUrl &target, in
         return;
     }
 #endif
-    const QPageSize::PageSizeId sizes[] = {QPageSize::A4, QPageSize::Letter, QPageSize::A3};
-    auto size = QPageSize(sizes[paper]).size(QPageSize::Point);
-    if (landscape)
-        size.transpose();
+    request.webPage = paper == WebPageAuto;
+    if (!request.webPage) {
+        const QPageSize::PageSizeId sizes[] = {QPageSize::A4, QPageSize::Letter, QPageSize::A3};
+        request.paperPoints = QPageSize(sizes[paper]).size(QPageSize::Point);
+        if (landscape)
+            request.paperPoints.transpose();
+        request.marginPoints = marginMm * 72.0 / 25.4;
+    }
     m_job = std::move(job);
     m_job->target = target;
-    request.paperPoints = size;
-    request.marginPoints = marginMm * 72.0 / 25.4;
     request.backgrounds = backgrounds;
     if (request.directory.isValid()) {
         m_renderer = renderHtmlToPdf(m_job->request, [this](bool ok) { rendered(ok); });
@@ -215,6 +286,10 @@ void HtmlToPdfController::rendered(bool success)
         return;
     m_timeout.stop();
     m_renderer.reset();
+    if (m_job->request->sizeError) {
+        finish(pageSizeError());
+        return;
+    }
     if (!success) {
         //% "Could not load this website. Check the URL and connection, then try again."
         finish(m_job->request->website.isEmpty() ? conversionError() : qtTrId("HtmlWebsiteFailed"));
@@ -225,7 +300,7 @@ void HtmlToPdfController::rendered(bool success)
         const bool saved = job->publish();
         QMetaObject::invokeMethod(this, [this, saved] {
             //% "The PDF could not be saved."
-            finish(saved ? QString() : qtTrId("PdfSaveFailed"));
+            finish(m_job->request->sizeError ? pageSizeError() : saved ? QString() : qtTrId("PdfSaveFailed"));
         }, Qt::QueuedConnection);
     });
 }
@@ -255,7 +330,7 @@ void HtmlToPdfController::finish(const QString &error)
 }
 
 #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
-std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob>, std::function<void(bool)>)
+std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<HtmlPrintJob>, std::function<void(bool)>)
 {
     return {};
 }

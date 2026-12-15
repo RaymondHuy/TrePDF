@@ -7,7 +7,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QMimeDatabase>
 #include <QTimer>
 #include <QUrl>
 
@@ -19,14 +18,6 @@
 namespace {
 
 NSString *const documentUrl = @"trepdf-html://local/index.html";
-
-NSString *assetPolicy(bool online)
-{
-    NSString *network = online ? @" https: http:" : @"";
-    return [NSString stringWithFormat:@"default-src 'none'; base-uri 'none'; form-action 'none'; "
-        "style-src 'unsafe-inline' trepdf-html: data:%@; img-src trepdf-html: data:%@; "
-        "font-src trepdf-html: data:%@", network, network, network];
-}
 
 QByteArray readResource(const QString &path, qint64 limit)
 {
@@ -47,21 +38,13 @@ QByteArray readResource(const QString &path, qint64 limit)
     return bytes.size() == info.st_size ? bytes : QByteArray();
 }
 
-QString assetMimeType(const QString &path)
-{
-    const auto mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name();
-    if (mime == QStringLiteral("text/css") || mime.startsWith(QStringLiteral("image/"))
-        || mime.startsWith(QStringLiteral("font/")))
-        return mime;
-    return {};
-}
 } // namespace
 
 // A private scheme keeps file:// URLs out of the web process. Only the selected
-// document and (with a folder grant) its relative styles, fonts and images exist.
+// document and explicitly permitted relative resources are served.
 @interface TreHtmlDelegate : NSObject <WKNavigationDelegate, WKURLSchemeHandler> {
 @public
-    std::weak_ptr<const HtmlPrintJob> request;
+    std::weak_ptr<HtmlPrintJob> request;
     std::function<void(bool)> completion;
 @private
     // AppKit may finish spooling after Cancel. Keep staging alive only
@@ -110,15 +93,16 @@ QString assetMimeType(const QString &path)
                && !relative.contains(QChar::Null) && !relative.startsWith('.')
                && !relative.contains(QStringLiteral("/."))) {
         path = QFileInfo(job->source).dir().filePath(relative);
-        mime = assetMimeType(path);
+        mime = job->localAssetMimeType(path);
     }
-    if (mime.isEmpty() || ++_requests > HtmlPrintJob::maxRequests) {
+    if (mime.isEmpty() || ![task.request.HTTPMethod isEqualToString:@"GET"]
+        || ++_requests > HtmlPrintJob::maxRequests) {
         [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain
                                                  code:NSURLErrorNoPermissionsToReadFile userInfo:nil]];
         return;
     }
     [_pending addObject:task];
-    NSString *policy = assetPolicy(job->allowOnline);
+    NSString *policy = job->localContentPolicy(QStringLiteral("trepdf-html:")).toNSString();
     dispatch_async(_reader, ^{
         const auto bytes = readResource(path, qMin(HtmlPrintJob::maxFileBytes, self->_remaining));
         self->_remaining -= bytes.size();
@@ -135,6 +119,7 @@ QString assetMimeType(const QString &path)
             NSDictionary *headers = @{
                 @"Content-Type": type.toNSString(),
                 @"Content-Security-Policy": policy,
+                @"X-Content-Type-Options": @"nosniff",
                 @"X-DNS-Prefetch-Control": @"off",
                 @"Referrer-Policy": @"no-referrer",
                 @"Access-Control-Allow-Origin": @"*"
@@ -192,7 +177,7 @@ QString assetMimeType(const QString &path)
 {
     const auto job = request.lock();
     bool allow = job && completion && response.isForMainFrame && response.canShowMIMEType;
-    if (allow && job->allowScripts) {
+    if (allow && !job->website.isEmpty() && job->allowScripts) {
         auto *http = [response.response isKindOfClass:NSHTTPURLResponse.class]
             ? static_cast<NSHTTPURLResponse *>(response.response) : nil;
         const auto url = QUrl::fromNSURL(http.URL);
@@ -240,6 +225,34 @@ QString assetMimeType(const QString &path)
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)view
 {
     [self finish:NO];
+}
+
+- (void)capturePage:(WKWebView *)view dimensions:(NSDictionary *)dimensions
+{
+    const auto job = request.lock();
+    if (!job || !completion)
+        return;
+    if (![dimensions isKindOfClass:NSDictionary.class]
+        || !job->setWebPageSize([dimensions[@"width"] intValue], [dimensions[@"height"] intValue])) {
+        [self finish:NO];
+        return;
+    }
+    // Capture WebKit's screen layout directly, retaining text and links.
+    WKPDFConfiguration *config = [[WKPDFConfiguration alloc] init];
+    config.rect = CGRectMake(0, 0, job->paperPoints.width(), job->paperPoints.height());
+    [view createPDFWithConfiguration:config completionHandler:^(NSData *data, NSError *error) {
+        if (!self->completion)
+            return;
+        if (error || !data.length || data.length > HtmlPrintJob::maxOutputBytes) {
+            [self finish:NO];
+            return;
+        }
+        dispatch_async(self->_reader, ^{
+            const BOOL saved = [data writeToFile:job->staging().toNSString()
+                                         options:NSDataWritingWithoutOverwriting error:nil];
+            dispatch_async(dispatch_get_main_queue(), ^{ [self finish:saved]; });
+        });
+    }];
 }
 
 - (void)printView:(WKWebView *)view
@@ -305,19 +318,28 @@ QString assetMimeType(const QString &path)
         return;
     // Avoid keeping a cancelled view alive if an image or font never finishes.
     __weak WKWebView *weakView = view;
+    const bool webPage = job->webPage;
+    bool backgrounds = true;
+    if (@available(macOS 13.3, *))
+        backgrounds = job->backgrounds;
     // Prepare the isolated rendering copy even when page scripts are disabled.
     [view callAsyncJavaScript:[NSString stringWithUTF8String:htmlPrintPreparation]
           arguments:@{@"chromium": @NO,
+                      @"webPage": @(webPage), @"backgrounds": @(backgrounds),
                       @"website": @(!job->website.isEmpty()), @"dynamicPage": @(job->allowScripts),
                       @"countLimit": @(HtmlPrintJob::maxRequests),
                       @"fileLimit": @(HtmlPrintJob::maxFileBytes), @"byteLimit": @(HtmlPrintJob::maxTotalBytes)}
           inFrame:nil inContentWorld:WKContentWorld.defaultClientWorld
           completionHandler:^(id result, NSError *error) {
               WKWebView *readyView = weakView;
-              if (!readyView || error || ![result boolValue])
+              if (!readyView || error)
                   [self finish:NO];
-              else
+              else if (webPage)
+                  [self capturePage:readyView dimensions:result];
+              else if ([result boolValue])
                   [self printView:readyView];
+              else
+                  [self finish:NO];
           }];
 }
 @end
@@ -338,7 +360,7 @@ public:
 };
 } // namespace
 
-std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob> request,
+std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<HtmlPrintJob> request,
                                         std::function<void(bool)> done)
 {
     auto renderer = std::make_unique<WebKitRenderer>();
@@ -364,15 +386,12 @@ std::unique_ptr<QObject> renderHtmlToPdf(std::shared_ptr<const HtmlPrintJob> req
             initWithSource:limits injectionTime:WKUserScriptInjectionTimeAtDocumentStart
             forMainFrameOnly:YES inContentWorld:WKContentWorld.defaultClientWorld]];
     }
-    const auto content = options.paperPoints - QSizeF(2 * options.marginPoints, 2 * options.marginPoints);
-    NSRect frame = NSMakeRect(0, 0, content.width() * 96 / 72, content.height() * 96 / 72);
-    // Let responsive sites render desktop navigation before WebKit paginates to the paper size.
-    constexpr CGFloat desktopWidth = 1100;
-    if (!options.website.isEmpty() && frame.size.width < desktopWidth) {
-        frame.size.height *= desktopWidth / frame.size.width;
-        frame.size.width = desktopWidth;
-    }
+    const auto zoom = options.webPage ? HtmlPrintJob::pointsPerPixel : 1.0;
+    const auto viewport = options.viewportPixels() * zoom;
+    const NSRect frame = NSMakeRect(0, 0, viewport.width(), viewport.height());
     WKWebView *view = [[WKWebView alloc] initWithFrame:frame configuration:config];
+    if (options.webPage)
+        view.pageZoom = zoom;
     renderer->view = view;
     view.navigationDelegate = delegate;
     if (options.website.isEmpty()) {

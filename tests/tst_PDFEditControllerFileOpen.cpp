@@ -1,6 +1,7 @@
 #include "PDFEditControllerTest.h"
 #include "PDFEditControllerTestSupport.h"
 #include "PDFFileOpenHandler.h"
+#include "HtmlToPdfController.h"
 
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -156,11 +157,30 @@ void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
     auto *web = dialog->findChild<QObject *>(QStringLiteral("htmlWebsiteOption"));
     auto *url = dialog->findChild<QObject *>(QStringLiteral("htmlWebsiteUrl"));
     auto *scripts = dialog->findChild<QObject *>(QStringLiteral("htmlEnableScripts"));
+    auto *fileScripts = dialog->findChild<QObject *>(QStringLiteral("htmlEnableFileScripts"));
     auto *online = dialog->findChild<QObject *>(QStringLiteral("htmlOnlineAssets"));
-    QVERIFY(local && web && url && scripts && online);
+    QVERIFY(local && web && url && scripts && fileScripts && online);
+    auto *paper = dialog->findChild<QObject *>(QStringLiteral("htmlPaperSize"));
+    auto *orientation = dialog->findChild<QObject *>(QStringLiteral("htmlOrientation"));
+    auto *margins = dialog->findChild<QObject *>(QStringLiteral("htmlMargins"));
+    QVERIFY(paper && orientation && margins);
+    QCOMPARE(paper->property("count").toInt(), 4);
+    QCOMPARE(paper->property("currentIndex").toInt(), int(HtmlToPdfController::A4));
     QVERIFY(local->property("checked").toBool());
+    QVERIFY(fileScripts->property("visible").toBool());
+    QVERIFY(!fileScripts->property("checked").toBool() && !fileScripts->property("enabled").toBool());
     QVERIFY(!online->property("checked").toBool() && !scripts->property("visible").toBool());
     QVERIFY(web->setProperty("checked", true));
+    QVERIFY(!fileScripts->property("visible").toBool());
+    QVERIFY(orientation->setProperty("currentIndex", 1));
+    QVERIFY(margins->setProperty("value", 25));
+    QVERIFY(paper->setProperty("currentIndex", int(HtmlToPdfController::WebPageAuto)));
+    QVERIFY(!orientation->property("visible").toBool() && !margins->property("visible").toBool());
+    QVERIFY(paper->setProperty("currentIndex", int(HtmlToPdfController::Letter)));
+    QVERIFY(orientation->property("visible").toBool() && margins->property("visible").toBool());
+    QCOMPARE(orientation->property("currentIndex").toInt(), 1);
+    QCOMPARE(margins->property("value").toInt(), 25);
+    QVERIFY(paper->setProperty("currentIndex", int(HtmlToPdfController::WebPageAuto)));
     QVERIFY(url->property("visible").toBool() && !online->property("visible").toBool());
     QVERIFY(!scripts->property("checked").toBool());
     QVERIFY(url->setProperty("text", QStringLiteral("file:///tmp/foo.html")));
@@ -168,16 +188,26 @@ void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
     QVERIFY(url->setProperty("text", QStringLiteral("https://example.com")));
     QVERIFY(convert->property("enabled").toBool());
     QVERIFY(scripts->setProperty("checked", true));
+    QVERIFY(!fileScripts->property("checked").toBool());
     QVERIFY(QMetaObject::invokeMethod(url, "textEdited"));
     QVERIFY(!scripts->property("checked").toBool());
     QVERIFY(local->setProperty("checked", true));
+    QVERIFY(!orientation->property("visible").toBool() && !margins->property("visible").toBool());
     QVERIFY(!convert->property("enabled").toBool());
     QVERIFY(!online->property("enabled").toBool());
     QFile html(m_temporaryDirectory.filePath(QStringLiteral("document.html")));
     QVERIFY(html.open(QIODevice::WriteOnly));
-    QVERIFY(html.write("<p>TrePDF HTML</p>") > 0);
+    QVERIFY(html.write("<!doctype html><body style='margin:0'><p>TrePDF HTML</p>"
+                       "<script>document.body.style.height='1600px'</script>") > 0);
     html.close();
+    QVERIFY(dialog->setProperty("sourceFile", QUrl::fromLocalFile(m_temporaryDirectory.filePath("other.html"))));
+    QVERIFY(fileScripts->property("visible").toBool() && fileScripts->property("enabled").toBool());
+    QVERIFY(fileScripts->setProperty("checked", true));
     QVERIFY(dialog->setProperty("sourceFile", QUrl::fromLocalFile(html.fileName())));
+    QVERIFY(!fileScripts->property("checked").toBool());
+    QVERIFY(fileScripts->setProperty("checked", true));
+    QVERIFY(!scripts->property("checked").toBool() && !online->property("checked").toBool());
+    QVERIFY(dialog->property("resourceFolder").toUrl().isEmpty());
     QVERIFY(convert->property("enabled").toBool());
     QVERIFY(online->property("enabled").toBool());
     const QUrl output = QUrl::fromLocalFile(m_temporaryDirectory.filePath(QStringLiteral("from-html.pdf")));
@@ -191,6 +221,9 @@ void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
         QVERIFY(QMetaObject::invokeMethod(dialog, "convertTo", Q_ARG(QUrl, output)));
         QTRY_COMPARE_WITH_TIMEOUT(tabs->count(), 2, 15000);
         QCOMPARE(tabs->currentSession()->document()->source(), canonicalUrl(output.toLocalFile()));
+        QCOMPARE(tabs->currentSession()->document()->pageCount(), 1);
+        QVERIFY(qAbs(tabs->currentSession()->document()->pageSize(0).width() - 1080) < 2);
+        QVERIFY(tabs->currentSession()->document()->pageSize(0).height() >= 1199);
         QVERIFY(!tabs->currentSession()->hasDrafts());
     } else {
         QVERIFY(QMetaObject::invokeMethod(dialog, "reject"));

@@ -26,7 +26,7 @@ TrePDF does not upload your PDF for these operations.
 | Organize | Insert/delete pages, merge PDFs, and split a PDF into separate files. |
 | Headers and footers | Add text, images, and page numbers, with page ranges and synchronization for supported objects. |
 | Protect | Add or change an opening password on eligible PDFs; add, update, or remove managed watermarks. |
-| Convert | Recognize scanned text with local OCR, export supported ruled tables to Excel (`.xlsx`), and create a PDF from local HTML or a website on macOS. |
+| Convert | Recognize scanned text with local OCR, export supported ruled tables to Excel (`.xlsx`), and create a PDF from local HTML or a website on Windows and macOS. |
 
 Edits are staged as document drafts with Undo/Redo and Discard. Save and Save As
 persist supported changes and reopen the result. Each document tab keeps its own
@@ -37,8 +37,12 @@ On Windows and macOS, **Convert → HTML to PDF** works even with no PDF open.
 - **Local HTML file** opens an `.html` or `.htm` file offline by default.
   To include relative images, CSS and fonts, select the folder containing the
   HTML file. A separate option loads online images (including SVG), styles and
-  fonts. Those requests reach the servers referenced by the file. Local HTML
-  always runs with page scripts disabled.
+  fonts. Those requests reach the servers referenced by the file.
+  **Enable JavaScript for this file** is off by default and resets when you
+  select a different file. Enable it only for trusted files. Embedded scripts
+  can run with this option alone. Relative `.js` and `.mjs` files also require
+  access to the HTML folder. Remote scripts and script-initiated fetch requests
+  stay blocked even if you enable online images, styles and fonts.
 - **Website URL** accepts an HTTP or HTTPS address without credentials.
   TrePDF uses a desktop viewport to keep the site's logo, top navigation
   and footer visible when print styles hide them. Pinned menus appear once
@@ -47,12 +51,21 @@ On Windows and macOS, **Convert → HTML to PDF** works even with no PDF open.
   the content. Each conversion uses a temporary browsing session. Sign-in is
   unsupported. Content that requires interaction or loads late may be missing.
 
-Choose A4, A3 or US Letter, orientation, margins and a PDF destination.
-WebView2 on Windows and WebKit on macOS print selectable text and hyperlinks.
-In regular CSS grids of image cards, TrePDF keeps each row of
-images and captions together. A row that fits on a fresh page moves there if
-the current page has too little space. Rows taller than a page and complex
-grids with spanning cells can still split.
+Choose a **Paper size** for either source.
+
+- **Web page (Auto)** saves the desktop layout as a single continuous PDF page.
+  TrePDF starts with a 1440 × 900 CSS pixel viewport, waits for images and fonts,
+  then measures the content including horizontal overflow. Orientation and print
+  margins are hidden. The website's own spacing remains. The limit is 19,200 CSS
+  pixels per side and 32 million pixels in total. If the result exceeds these
+  limits or falls across multiple pages, TrePDF preserves the destination and
+  suggests a standard paper size.
+- **A4, US Letter and A3** use the chosen orientation and margins. In regular
+  CSS grids of image cards, TrePDF keeps images and captions together by moving
+  a row to the next page when it fits there. Taller rows and complex grids with
+  spanning cells can still split.
+
+WebView2 on Windows and WebKit on macOS preserve selectable text and hyperlinks.
 Printing backgrounds is available on Windows and on macOS 13.3 and later.
 Windows requires the installed Microsoft Edge WebView2 Runtime. See the
 [Windows dependency and test instructions](docs/windows-clion.md#html-to-pdf).

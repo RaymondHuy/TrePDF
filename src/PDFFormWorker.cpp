@@ -42,6 +42,7 @@ constexpr int kChoiceCommitOnSelectionChange = 1 << 26;
 // PDFium's public annotation header does not expose the PDF Comb flag.
 constexpr int kTextFieldComb = 1 << 24;
 constexpr int kMaximumChoiceOptions = 4096;
+constexpr int kMaximumHoverAnnotations = 4096;
 constexpr qsizetype kMaximumChoiceOptionCharacters = 1024 * 1024;
 constexpr int kMaximumTextFieldLength = 1000000;
 
@@ -2122,12 +2123,17 @@ public:
         switch (type) {
         case PDFFormWorker::PointerEventType::Move:
             m_cursorType = FXCT_ARROW;
-            result.handled = FORM_OnMouseMove(
-                m_formHandle,
-                eventPage,
-                modifiers,
-                pageX,
-                pageY);
+            // PDFium invalidates the page on link enter/leave, which evicts
+            // visible tiles even when the only change is the hand cursor.
+            // Ordinary links already have their own hit test below.
+            if (!hasOnlyPlainLinksLocked(eventPage, sourcePage)) {
+                result.handled = FORM_OnMouseMove(
+                    m_formHandle,
+                    eventPage,
+                    modifiers,
+                    pageX,
+                    pageY);
+            }
             break;
         case PDFFormWorker::PointerEventType::Press: {
             const bool focused = FORM_OnFocus(
@@ -2501,6 +2507,7 @@ public:
         m_filePath.clear();
         m_password.clear();
         m_revision = -1;
+        m_hoverSourcePage = -1;
         m_cursorType = FXCT_ARROW;
         m_textInputFocused = false;
         m_currentSourcePageHint = -1;
@@ -2513,6 +2520,39 @@ public:
     }
 
 private:
+    bool hasOnlyPlainLinksLocked(FPDF_PAGE page, int sourcePage)
+    {
+        assertPDFiumProcessLockHeld();
+        // Cache just the last source page, including temporary hover pages.
+        // No PDFium handles survive the scan.
+        if (m_hoverSourcePage == sourcePage) {
+            return m_hoverOnlyPlainLinks;
+        }
+        m_hoverSourcePage = sourcePage;
+        m_hoverOnlyPlainLinks = false;
+        const int count = FPDFPage_GetAnnotCount(page);
+        if (count <= 0 || count > kMaximumHoverAnnotations) {
+            return false;
+        }
+        for (int index = 0; index < count; ++index) {
+            FPDF_ANNOTATION annotation = FPDFPage_GetAnnot(page, index);
+            if (!annotation) {
+                return false;
+            }
+            const bool plainLink = FPDFAnnot_GetSubtype(annotation) == FPDF_ANNOT_LINK
+                && !FPDFAnnot_HasKey(annotation, "AP")
+                && !FPDFAnnot_HasKey(annotation, "AA")
+                && !FPDFAnnot_HasKey(annotation, "Popup")
+                && !(FPDFAnnot_GetFlags(annotation) & FPDF_ANNOT_FLAG_TOGGLENOVIEW);
+            FPDFPage_CloseAnnot(annotation);
+            if (!plainLink) {
+                return false;
+            }
+        }
+        m_hoverOnlyPlainLinks = true;
+        return true;
+    }
+
     bool createFormEnvironmentLocked(bool javascriptEnabled)
     {
         assertPDFiumProcessLockHeld();
@@ -2853,6 +2893,8 @@ private:
     QByteArray m_password;
     int m_revision = -1;
     int m_activeSourcePage = -1;
+    int m_hoverSourcePage = -1;
+    bool m_hoverOnlyPlainLinks = false;
     int m_activePageIndex = -1;
     int m_currentSourcePageHint = -1;
     int m_currentEventPage = -1;

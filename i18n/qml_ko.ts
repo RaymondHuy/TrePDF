@@ -5718,6 +5718,21 @@ PDF가 저장되지 않았습니다. 편집 내용은 유지됩니다.</translat
         <source>Load online images, styles and fonts</source>
         <translation>온라인 이미지, 스타일 및 글꼴 불러오기</translation>
     </message>
+    <message id="HtmlEnableFileScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="204"/>
+        <source>Enable JavaScript for this file</source>
+        <translation>이 파일에 JavaScript 사용</translation>
+    </message>
+    <message id="HtmlFileScriptsOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="226"/>
+        <source>Only run trusted files. Online images, styles and fonts send requests to remote servers.</source>
+        <translation>신뢰하는 파일만 실행하세요. 온라인 이미지, 스타일, 글꼴을 불러오면 외부 서버에 요청이 전송됩니다.</translation>
+    </message>
+    <message id="HtmlFileScriptsHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="228"/>
+        <source>Only run trusted files. Select the HTML folder to include local scripts.</source>
+        <translation>신뢰하는 파일만 실행하세요. 로컬 스크립트를 포함하려면 HTML 파일이 있는 폴더를 선택하세요.</translation>
+    </message>
     <message id="HtmlEnableScripts">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
         <source>Enable JavaScript for this website</source>
@@ -5748,6 +5763,11 @@ PDF가 저장되지 않았습니다. 편집 내용은 유지됩니다.</translat
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
         <source>US Letter</source>
         <translation>미국 레터</translation>
+    </message>
+    <message id="HtmlWebPageAuto">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="244"/>
+        <source>Web page (Auto)</source>
+        <translation>웹 페이지 (자동)</translation>
     </message>
     <message id="HtmlOrientation">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
@@ -5799,6 +5819,11 @@ PDF가 저장되지 않았습니다. 편집 내용은 유지됩니다.</translat
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>
         <translation>이 HTML 파일을 변환할 수 없습니다. 파일을 확인한 후 다시 시도하세요.</translation>
+    </message>
+    <message id="HtmlWebPageSizeError">
+        <location filename="../src/HtmlToPdfController.cpp" line="34"/>
+        <source>This content cannot fit on one PDF page. Choose A4, US Letter or A3.</source>
+        <translation>이 콘텐츠를 PDF 한 페이지에 담을 수 없습니다. A4, 미국 레터 또는 A3를 선택하세요.</translation>
     </message>
     <message id="HtmlTimeout">
         <location filename="../src/HtmlToPdfController.cpp" line="86"/>

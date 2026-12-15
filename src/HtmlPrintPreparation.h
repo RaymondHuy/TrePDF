@@ -2,6 +2,25 @@
 
 // Async function body evaluated in the renderer's isolated scripting world.
 inline constexpr char htmlPrintPreparation[] = R"JS(
+        function withinBudget() {
+            const resources = performance.getEntriesByType('resource');
+            const navigation = performance.getEntriesByType('navigation')[0];
+            return resources.length <= countLimit && (navigation?.decodedBodySize || 0) <= fileLimit
+                && resources.reduce((total, item) => total + (item.decodedBodySize || 0), 0) <= byteLimit;
+        }
+
+        // Trigger viewport-driven image loaders without chasing an infinite feed.
+        if (dynamicPage && (chromium || webPage)) {
+            const root = document.scrollingElement || document.documentElement;
+            const step = Math.max(1, Math.floor(innerHeight * 0.85));
+            const end = Math.min(root.scrollHeight - innerHeight, step * 48);
+            const deadline = performance.now() + 3500;
+            for (let y = 0; y < end && performance.now() < deadline; y += step) {
+                window.scrollTo({top: Math.min(y + step, end), behavior: 'instant'});
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+            window.scrollTo({top: 0, behavior: 'instant'});
+        }
         if (dynamicPage) {
             await new Promise(resolve => {
                 let idle, limit;
@@ -19,6 +38,23 @@ inline constexpr char htmlPrintPreparation[] = R"JS(
             });
         }
 
+        if (webPage) {
+            // Use the screen layout. Pagination rules and deferred offscreen
+            // sections must not split or obscure a continuous page.
+            const style = document.createElement('style');
+            style.textContent = ':root { scrollbar-width:none !important; } :root::-webkit-scrollbar { display:none !important; }'
+                + (chromium ? '@page { size: auto !important; margin: 0 !important; }'
+                    + '* { break-before:auto !important; break-after:auto !important; break-inside:auto !important; }' : '')
+                + (!backgrounds ? '* { background-color:transparent !important; background-image:none !important; }' : '');
+            document.head.append(style);
+            if (CSS.supports('content-visibility', 'auto')) {
+                const deferred = Array.from(document.querySelectorAll('*')).filter(
+                    element => getComputedStyle(element).contentVisibility === 'auto');
+                for (const element of deferred)
+                    element.style.setProperty('content-visibility', 'visible', 'important');
+            }
+            window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+        }
         await Promise.all(Array.from(document.images, image => {
             image.loading = 'eager';
             // Chromium can defer decode() indefinitely in a hidden native window.
@@ -42,6 +78,43 @@ inline constexpr char htmlPrintPreparation[] = R"JS(
             if (!(animation instanceof CSSAnimation || animation instanceof CSSTransition)) continue;
             if (animation.playState !== 'running' || animation.playbackRate === 0) continue;
             if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) animation.finish();
+        }
+
+        if (webPage) {
+            // Avoid the paged-mode grid and navigation rewrites. Include horizontal
+            // overflow, but do not pad short documents to the viewport height.
+            const root = document.documentElement;
+            const body = document.body;
+            if (chromium) {
+                // Chromium recalculates vh against the full PDF sheet. Resolve explicit
+                // lengths at screen size first, leaving auto and percentage sizes fluid.
+                const lengths = [];
+                for (const element of document.querySelectorAll('*')) {
+                    const style = element.computedStyleMap();
+                    for (const prop of ['height', 'min-height', 'max-height']) {
+                        const value = style.get(prop);
+                        if (value?.unit === 'px' && value.value > 0)
+                            lengths.push([element, prop, value.toString()]);
+                    }
+                }
+                for (const [element, prop, value] of lengths)
+                    element.style.setProperty(prop, value, 'important');
+            }
+            const width = Math.max(innerWidth, root.scrollWidth, body.scrollWidth);
+            let height = root.scrollHeight;
+            if (height <= innerHeight) {
+                // The root scroll height includes the viewport even on short pages.
+                // Positioned footers may extend below the body's flow box.
+                height = Math.max(1, root.getBoundingClientRect().bottom, body.scrollHeight,
+                    body.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(body).marginBottom) || 0));
+                for (const element of body.querySelectorAll('*')) {
+                    const box = element.getBoundingClientRect();
+                    if (box.bottom > height && box.width && box.height && box.bottom <= innerHeight
+                        && getComputedStyle(element).visibility === 'visible')
+                        height = box.bottom;
+                }
+            }
+            return withinBudget() ? {width, height:Math.ceil(height)} : false;
         }
 
         if (website) {
@@ -152,8 +225,5 @@ inline constexpr char htmlPrintPreparation[] = R"JS(
             }
         }
 
-        const resources = performance.getEntriesByType('resource');
-        const navigation = performance.getEntriesByType('navigation')[0];
-        return resources.length <= countLimit && (navigation?.decodedBodySize || 0) <= fileLimit
-            && resources.reduce((total, item) => total + (item.decodedBodySize || 0), 0) <= byteLimit;
+        return withinBudget();
     )JS";

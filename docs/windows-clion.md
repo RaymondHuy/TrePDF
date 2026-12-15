@@ -129,6 +129,9 @@ Both MinGW and MSVC use the same native SDK. Release packaging installs
 Each conversion creates a temporary InPrivate browser and a hidden native
 window on the Qt GUI thread. Local HTML is served from a private intercepted
 origin. The optional folder grant permits relative images, styles and fonts.
+Local JavaScript starts disabled, independently of the website setting. Enabling
+it permits inline scripts and, with the folder grant, relative `.js` and `.mjs`
+files. The online asset setting excludes scripts.
 Read handles are checked against their expected paths before reading.
 Static websites use the shared downloader, while script-enabled websites
 navigate in WebView2. Page preparation runs in an isolated scripting world.
@@ -160,7 +163,8 @@ The automated website fixtures run on loopback. For a separate visual check,
 set `TREPDF_HTML_SAMPLE_URL` and `TREPDF_HTML_SAMPLE_DIR` to an HTTP(S) URL and
 an existing empty absolute output directory, then run
 `build/html-debug/trepdf_html_tests.exe websiteSamples`. This writes A4 and A3
-portrait PDFs with 15 mm margins and JavaScript both off and on.
+portrait PDFs with 15 mm margins and a continuous Web page (Auto) PDF, each
+with JavaScript both off and on.
 
 ## Local release package
 

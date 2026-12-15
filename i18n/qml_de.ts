@@ -5721,6 +5721,21 @@ Ihre PDF wurde nicht gespeichert. Ihre Änderungen bleiben erhalten.</translatio
         <source>Load online images, styles and fonts</source>
         <translation>Bilder, Stile und Schriften aus dem Internet laden</translation>
     </message>
+    <message id="HtmlEnableFileScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="204"/>
+        <source>Enable JavaScript for this file</source>
+        <translation>JavaScript für diese Datei aktivieren</translation>
+    </message>
+    <message id="HtmlFileScriptsOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="226"/>
+        <source>Only run trusted files. Online images, styles and fonts send requests to remote servers.</source>
+        <translation>Führen Sie nur vertrauenswürdige Dateien aus. Beim Laden von Bildern, Stilen und Schriften aus dem Internet werden Anfragen an externe Server gesendet.</translation>
+    </message>
+    <message id="HtmlFileScriptsHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="228"/>
+        <source>Only run trusted files. Select the HTML folder to include local scripts.</source>
+        <translation>Führen Sie nur vertrauenswürdige Dateien aus. Wählen Sie den HTML-Ordner aus, um lokale Skripte einzubinden.</translation>
+    </message>
     <message id="HtmlEnableScripts">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
         <source>Enable JavaScript for this website</source>
@@ -5751,6 +5766,11 @@ Ihre PDF wurde nicht gespeichert. Ihre Änderungen bleiben erhalten.</translatio
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
         <source>US Letter</source>
         <translation>US-Letter</translation>
+    </message>
+    <message id="HtmlWebPageAuto">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="244"/>
+        <source>Web page (Auto)</source>
+        <translation>Webseite (Auto)</translation>
     </message>
     <message id="HtmlOrientation">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
@@ -5802,6 +5822,11 @@ Ihre PDF wurde nicht gespeichert. Ihre Änderungen bleiben erhalten.</translatio
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>
         <translation>Die HTML-Datei konnte nicht konvertiert werden. Prüfen Sie die Datei und versuchen Sie es erneut.</translation>
+    </message>
+    <message id="HtmlWebPageSizeError">
+        <location filename="../src/HtmlToPdfController.cpp" line="34"/>
+        <source>This content cannot fit on one PDF page. Choose A4, US Letter or A3.</source>
+        <translation>Der Inhalt passt nicht auf eine einzelne PDF-Seite. Wählen Sie A4, US-Letter oder A3.</translation>
     </message>
     <message id="HtmlTimeout">
         <location filename="../src/HtmlToPdfController.cpp" line="86"/>

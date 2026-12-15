@@ -82,6 +82,19 @@ public:
                     type = "image/svg+xml";
                     body = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'>"
                            "<circle cx='10' cy='10' r='9' fill='red'/></svg>";
+                } else if (path == "/continuous") {
+                    body = R"(<!doctype html><style>
+                        body {margin:0} header,footer {height:50px}
+                        header {position:sticky; top:0} main {height:calc(100vh + 4800px); break-before:page}
+                        @media (max-width:1350px) {nav {display:none}}
+                        @media print {header,footer {display:none !important}}
+                        </style>
+                        <header>Brand<nav>DesktopMenu</nav></header>
+                        <main id="items">StaticList<img loading="lazy" src="/image.svg"></main>
+                        <footer>SiteContact</footer>
+                        <script>setTimeout(() => {
+                            items.style.height='6100px'; items.firstChild.data='UpdatedList';
+                        }, 120)</script>)";
                 } else if (path == "/lazy") {
                     body = "<!doctype html><p>First</p><div style='height:2850px'></div>"
                            "<img id='photo' width='80' height='80'><p id='caption'>Waiting</p>"
@@ -153,6 +166,118 @@ class HtmlToPdfTest : public QObject
     Q_OBJECT
 
 private slots:
+    void continuousWebsite_data()
+    {
+        QTest::addColumn<bool>("scripts");
+        QTest::newRow("static") << false;
+        QTest::newRow("dynamic") << true;
+    }
+
+    void continuousWebsite()
+    {
+        QFETCH(bool, scripts);
+        PDFDocument document;
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        HtmlToPdfController controller;
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("site.pdf")));
+        controller.convertWebsite(site.address(QStringLiteral("/continuous")), target,
+                                  HtmlToPdfController::WebPageAuto, true, 50, true, scripts);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 20000);
+        QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+        QCOMPARE(completed.size(), 1);
+        QVERIFY(site.paths.contains("/image.svg"));
+        QVERIFY(document.open(target));
+        QCOMPARE(document.pageCount(), 1);
+        const auto size = document.pageSize(0);
+        QVERIFY(qAbs(size.width() - 1080) < 2);
+        QVERIFY(qAbs(size.height() - (scripts ? 4650 : 4350)) < 2);
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        const auto text = pageText(pdf, 0);
+        QVERIFY2(text.contains(QStringLiteral("DesktopMenu")), qPrintable(text));
+        QCOMPARE(text.count(QStringLiteral("Brand")), 1);
+        QVERIFY(text.contains(scripts ? QStringLiteral("UpdatedList") : QStringLiteral("StaticList")));
+        QVERIFY2(text.contains(QStringLiteral("SiteContact")), qPrintable(text));
+    }
+
+    void continuousLazyWebsite()
+    {
+        PDFDocument document;
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        HtmlToPdfController controller;
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("lazy.pdf")));
+        controller.convertWebsite(site.address(QStringLiteral("/lazy")), target,
+                                  HtmlToPdfController::WebPageAuto, false, 0, true, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 20000);
+        QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+        QVERIFY(site.paths.contains("/image.svg"));
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        QCOMPARE(FPDF_GetPageCount(pdf), 1);
+        QVERIFY(pageText(pdf, 0).contains(QStringLiteral("Lazy fruit")));
+    }
+
+    void continuousLocalPage()
+    {
+        PDFDocument document;
+        QTemporaryDir dir;
+        const auto html = dir.filePath(QStringLiteral("wide.html"));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("wide.pdf")));
+        QVERIFY(writeFile(html, R"(<!doctype html><style>body { margin:0; width:1700px; height:400px }
+            div { float:right }</style><div>RightEdge</div>LocalText
+            <script>document.body.innerText = 'SCRIPT'</script>)"));
+        HtmlToPdfController controller;
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        controller.convert(QUrl::fromLocalFile(html), {}, target, HtmlToPdfController::WebPageAuto,
+                           false, 15, false);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 15000);
+        QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+        QVERIFY(document.open(target));
+        QCOMPARE(document.pageCount(), 1);
+        const auto size = document.pageSize(0);
+        QVERIFY2(qAbs(size.width() - 1275) < 2, qPrintable(QString::number(size.width())));
+        QVERIFY2(qAbs(size.height() - 300) < 2, qPrintable(QString::number(size.height())));
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        const auto text = pageText(pdf, 0);
+        QVERIFY2(text.contains(QStringLiteral("RightEdge")), qPrintable(text));
+        QVERIFY(text.contains(QStringLiteral("LocalText")));
+        QVERIFY(!text.contains(QStringLiteral("SCRIPT")));
+    }
+
+    void continuousPageTooLarge()
+    {
+        QTemporaryDir dir;
+        const auto html = dir.filePath(QStringLiteral("long.html"));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("existing.pdf")));
+        QVERIFY(writeFile(target.toLocalFile(), "original"));
+        HtmlToPdfController controller;
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        QSignalSpy completed(&controller, &HtmlToPdfController::completed);
+        for (const auto &css : {"height:20000px", "height:8000px;width:5000px"}) {
+            QVERIFY(writeFile(html, QByteArray("<!doctype html><div style='") + css + "'>Too large</div>"));
+            controller.convert(QUrl::fromLocalFile(html), {}, target, HtmlToPdfController::WebPageAuto,
+                               false, 15, true);
+            QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 15000);
+            QCOMPARE(failed.size(), 1);
+            QCOMPARE(failed.takeFirst().first().toString(), QStringLiteral("HtmlWebPageSizeError"));
+            QVERIFY(completed.isEmpty());
+        }
+        QFile kept(target.toLocalFile());
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), "original");
+    }
+
     void productRows_data()
     {
         QTest::addColumn<int>("leadingHeight");
@@ -240,6 +365,63 @@ private slots:
         const QString first = pageText(output, 0).normalized(QString::NormalizationForm_C);
         QVERIFY2(first.contains(QStringLiteral("Tiếng Việt")), qPrintable(first));
         QVERIFY(pageText(output, 1).contains(QStringLiteral("Second page")));
+    }
+
+    void localJavaScript_data()
+    {
+        QTest::addColumn<bool>("scripts");
+        QTest::addColumn<bool>("folder");
+        QTest::addColumn<bool>("online");
+        QTest::addColumn<int>("paper");
+        QTest::newRow("off with assets") << false << true << true << int(HtmlToPdfController::A4);
+        QTest::newRow("inline only") << true << false << false << int(HtmlToPdfController::A4);
+        QTest::newRow("offline with folder") << true << true << false << int(HtmlToPdfController::WebPageAuto);
+        QTest::newRow("online assets only") << true << false << true << int(HtmlToPdfController::WebPageAuto);
+        QTest::newRow("all local options") << true << true << true << int(HtmlToPdfController::A4);
+    }
+
+    void localJavaScript()
+    {
+        QFETCH(bool, scripts);
+        QFETCH(bool, folder);
+        QFETCH(bool, online);
+        QFETCH(int, paper);
+        PDFDocument document;
+        QTemporaryDir dir;
+        TestWebsite site;
+        QVERIFY(site.listen(QHostAddress::LocalHost));
+        const auto html = dir.filePath(QStringLiteral("scripted.html"));
+        const auto target = QUrl::fromLocalFile(dir.filePath(QStringLiteral("scripted.pdf")));
+        const auto base = site.address({}).toUtf8();
+        QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("assets")));
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("assets/app.js")),
+                          "document.getElementById('local').textContent='FolderScript';"));
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("helper.mjs")),
+                          "document.getElementById('module').textContent='ModuleScript';"));
+        QVERIFY(writeFile(html, "<!doctype html><p id='inline'>Static</p>"
+            "<p id='local'>LocalOff</p><p id='module'>ModuleOff</p>"
+            "<script>setTimeout(()=>document.getElementById('inline').textContent='InlineScript',120);"
+            "fetch('" + base + "/data').catch(()=>{});</script>"
+            "<script src='assets/app.js'></script><script type='module' src='helper.mjs'></script>"
+            "<script src='" + base + "/remote.js'></script><img src='" + base + "/image.svg'>"));
+        HtmlToPdfController controller;
+        QSignalSpy failed(&controller, &HtmlToPdfController::failed);
+        controller.convert(QUrl::fromLocalFile(html), folder ? QUrl::fromLocalFile(dir.path()) : QUrl(),
+                           target, paper, false, 15, true, online, scripts);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 20000);
+        QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+        QVERIFY(!site.paths.contains("/remote.js"));
+        QVERIFY(!site.paths.contains("/data"));
+        QCOMPARE(site.paths.contains("/image.svg"), online);
+        PDFiumProcessLock lock;
+        const auto pdf = PDFiumDocument::open(target.toLocalFile());
+        QVERIFY(pdf);
+        const auto text = pageText(pdf, 0);
+        QVERIFY2(text.contains(scripts ? QStringLiteral("InlineScript") : QStringLiteral("Static")), qPrintable(text));
+        QVERIFY2(text.contains(scripts && folder ? QStringLiteral("FolderScript") : QStringLiteral("LocalOff")),
+                 qPrintable(text));
+        QVERIFY2(text.contains(scripts && folder ? QStringLiteral("ModuleScript") : QStringLiteral("ModuleOff")),
+                 qPrintable(text));
     }
 
     void localAssetsAndPrivacy_data()
@@ -591,13 +773,14 @@ private slots:
         const auto address = qEnvironmentVariable("TREPDF_HTML_SAMPLE_URL");
         const QDir output(qEnvironmentVariable("TREPDF_HTML_SAMPLE_DIR"));
         if (address.isEmpty() || !qEnvironmentVariableIsSet("TREPDF_HTML_SAMPLE_DIR"))
-            QSKIP("Set the sample URL and an empty output directory to export four visual samples.");
+            QSKIP("Set the sample URL and an empty output directory to export visual samples.");
         QVERIFY(output.exists());
         HtmlToPdfController controller;
-        for (const int paper : {0, 2}) {
+        for (const auto paper : {HtmlToPdfController::A4, HtmlToPdfController::A3, HtmlToPdfController::WebPageAuto}) {
             for (const bool scripts : {false, true}) {
                 const QString name = QStringLiteral("%1-js-%2.pdf")
-                    .arg(paper == 0 ? "A4" : "A3", scripts ? "on" : "off");
+                    .arg(paper == HtmlToPdfController::A4 ? "A4" : paper == HtmlToPdfController::A3 ? "A3" : "Auto",
+                         scripts ? "on" : "off");
                 const auto file = output.filePath(name);
                 QVERIFY(!QFileInfo::exists(file));
                 QSignalSpy completed(&controller, &HtmlToPdfController::completed);

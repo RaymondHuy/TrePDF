@@ -5798,6 +5798,21 @@ Tiếng Việt: Nguyễn Ánh — 0123456789</translation>
         <source>Load online images, styles and fonts</source>
         <translation>Tải ảnh, CSS và phông chữ từ mạng</translation>
     </message>
+    <message id="HtmlEnableFileScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="204"/>
+        <source>Enable JavaScript for this file</source>
+        <translation>Bật JavaScript cho tệp này</translation>
+    </message>
+    <message id="HtmlFileScriptsOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="226"/>
+        <source>Only run trusted files. Online images, styles and fonts send requests to remote servers.</source>
+        <translation>Chỉ chạy tệp bạn tin cậy. Khi tải ảnh, CSS và phông chữ từ mạng, TrePDF sẽ gửi yêu cầu đến máy chủ bên ngoài.</translation>
+    </message>
+    <message id="HtmlFileScriptsHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="228"/>
+        <source>Only run trusted files. Select the HTML folder to include local scripts.</source>
+        <translation>Chỉ chạy tệp bạn tin cậy. Chọn thư mục chứa tệp HTML để dùng các tệp JavaScript đi kèm.</translation>
+    </message>
     <message id="HtmlEnableScripts">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
         <source>Enable JavaScript for this website</source>
@@ -5828,6 +5843,11 @@ Tiếng Việt: Nguyễn Ánh — 0123456789</translation>
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
         <source>US Letter</source>
         <translation>Letter (Mỹ)</translation>
+    </message>
+    <message id="HtmlWebPageAuto">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="244"/>
+        <source>Web page (Auto)</source>
+        <translation>Trang web (Tự động)</translation>
     </message>
     <message id="HtmlOrientation">
         <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
@@ -5879,6 +5899,11 @@ Tiếng Việt: Nguyễn Ánh — 0123456789</translation>
         <location filename="../src/HtmlToPdfController.cpp" line="29"/>
         <source>Could not convert this HTML file. Check the file and try again.</source>
         <translation>Không thể chuyển đổi tệp HTML này. Hãy kiểm tra tệp và thử lại.</translation>
+    </message>
+    <message id="HtmlWebPageSizeError">
+        <location filename="../src/HtmlToPdfController.cpp" line="34"/>
+        <source>This content cannot fit on one PDF page. Choose A4, US Letter or A3.</source>
+        <translation>Nội dung không vừa một trang PDF. Hãy chọn A4, Letter (Mỹ) hoặc A3.</translation>
     </message>
     <message id="HtmlTimeout">
         <location filename="../src/HtmlToPdfController.cpp" line="86"/>

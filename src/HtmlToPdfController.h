@@ -16,6 +16,9 @@ class HtmlToPdfController : public QObject
     Q_PROPERTY(bool backgroundsAvailable READ backgroundsAvailable CONSTANT FINAL)
 
 public:
+    enum Paper { A4, Letter, A3, WebPageAuto };
+    Q_ENUM(Paper)
+
     explicit HtmlToPdfController(QObject *parent = nullptr);
     ~HtmlToPdfController() override;
 
@@ -24,7 +27,7 @@ public:
     Q_INVOKABLE bool validWebsite(const QString &address) const;
     Q_INVOKABLE void convert(const QUrl &source, const QUrl &folder, const QUrl &target,
                              int paper, bool landscape, int marginMm, bool backgrounds,
-                             bool allowOnline = false);
+                             bool allowOnline = false, bool allowScripts = false);
     Q_INVOKABLE void convertWebsite(const QString &address, const QUrl &target,
                                     int paper, bool landscape, int marginMm, bool backgrounds,
                                     bool allowScripts);

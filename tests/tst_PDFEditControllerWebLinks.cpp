@@ -730,6 +730,16 @@ void PDFEditControllerTest::routesSavedWebLinksThroughConfirmation()
     QSignalSpy confirmationSpy(&forms, &PDFFormController::externalLinkRequested);
     const QSize size(600, 800);
     const QPointF point(center.x() * size.width(), center.y() * size.height());
+    // Entering and leaving plain links must change the cursor without
+    // discarding the visible tiles of a long web-page PDF.
+    QSignalSpy renderSpy(&forms, &PDFFormController::formRenderStateChanged);
+    forms.pointerEvent(0, PDFFormWorker::PointerEventType::Move, 0, point, size);
+    QTRY_COMPARE_WITH_TIMEOUT(forms.cursorType(), FXCT_HAND, 5000);
+    forms.pointerEvent(0, PDFFormWorker::PointerEventType::Move, 0, QPointF(10, 10), size);
+    QTRY_COMPARE_WITH_TIMEOUT(forms.cursorType(), FXCT_ARROW, 5000);
+    QCOMPARE(renderSpy.count(), 0);
+    QCOMPARE(confirmationSpy.count(), 0);
+
     // Pressing a link and releasing outside it must not navigate.
     forms.pointerEvent(0, PDFFormWorker::PointerEventType::Press, 0, point, size);
     forms.pointerEvent(0, PDFFormWorker::PointerEventType::Release, 0,
