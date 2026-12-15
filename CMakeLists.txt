@@ -66,6 +66,11 @@ qt_standard_project_setup(
 set(TREPDF_ATOMIC_SAVE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/PDFAtomicSaveFile.cpp")
 if(APPLE AND NOT IOS)
     enable_language(OBJCXX)
+    find_library(TREPDF_WEBKIT WebKit REQUIRED)
+    find_library(TREPDF_APPKIT AppKit REQUIRED)
+    set(TREPDF_HTML_RENDERER "${CMAKE_CURRENT_SOURCE_DIR}/src/HtmlToPdfRenderer_mac.mm")
+    set_source_files_properties(${TREPDF_HTML_RENDERER} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set(TREPDF_HTML_DOWNLOAD "${CMAKE_CURRENT_SOURCE_DIR}/src/HtmlPageDownload.cpp")
     find_library(TREPDF_ATOMIC_SAVE_FRAMEWORK Foundation REQUIRED)
     set(TREPDF_ATOMIC_SAVE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/PDFAtomicSaveFile_mac.mm")
 endif()
@@ -340,6 +345,11 @@ qt_add_qml_module(trepdf
         src/PDFOCRController.h
         src/PDFMergeController.cpp
         src/PDFMergeController.h
+        src/HtmlToPdfController.cpp
+        src/HtmlToPdfController.h
+        src/HtmlToPdfRenderer.h
+        ${TREPDF_HTML_RENDERER}
+        ${TREPDF_HTML_DOWNLOAD}
         src/PDFSplitController.cpp
         src/PDFSplitController.h
         src/PDFFormController.cpp
@@ -456,6 +466,7 @@ qt_add_qml_module(trepdf
         src/Components/SetPasswordDialog.qml
         src/Components/WatermarkDialog.qml
         src/Components/MergePdfDialog.qml
+        src/Components/HtmlToPdfDialog.qml
         src/Components/SplitPdfDialog.qml
         src/Components/SignatureDialog.qml
         src/Components/FontSettingsDialog.qml
@@ -565,6 +576,8 @@ endif()
 
 qt_generate_foreign_qml_types(trepdf_ocr_languages trepdf)
 
+set_property(TARGET trepdf APPEND PROPERTY QT_EXCLUDE_SOURCES_FROM_TRANSLATION
+    "*/HtmlToPdfRenderer_mac.mm")
 qt_add_translations(trepdf
     SOURCE_TARGETS trepdf trepdf_ocr_pipeline trepdf_ocr_languages
     # Keep iPad-only messages when updating the shared catalog from macOS.
@@ -589,6 +602,8 @@ target_link_libraries(trepdf
         Qt6::Network
         trepdf_font_archive
         ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
+        ${TREPDF_WEBKIT}
+        ${TREPDF_APPKIT}
         trepdf_password_writer
         trepdf_ocr_pipeline
         trepdf_ocr_languages

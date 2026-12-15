@@ -74,6 +74,7 @@ Column {
     signal saveRequested()
     signal saveAsRequested()
     signal excelExportRequested()
+    signal htmlToPdfRequested()
     signal ocrRequested()
     signal mergePdfRequested()
     signal splitPdfRequested()
@@ -478,6 +479,7 @@ Column {
             hasPendingPanelEdits: root.hasPendingPanelEdits
             ocrPanelVisible: root.ocrPanelVisible
             onExportRequested: root.excelExportRequested()
+            onHtmlToPdfRequested: root.htmlToPdfRequested()
             onOcrRequested: root.ocrRequested()
         }
     }

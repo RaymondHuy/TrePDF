@@ -644,6 +644,26 @@ PDFDocumentSession *PDFTabModel::open(const QUrl &source, const QString &passwor
     return session;
 }
 
+bool PDFTabModel::pdfDestinationInUse(const QUrl &target) const
+{
+    const QString path = fileIdentity(target);
+    if (path.isEmpty())
+        return false;
+    const auto matches = [&path](const QUrl &other) {
+        const auto candidate = fileIdentity(other);
+        std::error_code error;
+        return !candidate.isEmpty() && (candidate == path
+            || std::filesystem::equivalent(QFileInfo(path).filesystemFilePath(),
+                                           QFileInfo(candidate).filesystemFilePath(), error));
+    };
+    for (const auto *session : m_sessions) {
+        if (matches(session->document()->source()) || (session->ocrController()->busy()
+            && matches(session->ocrController()->target())))
+            return true;
+    }
+    return false;
+}
+
 PDFDocumentSession *PDFTabModel::createBlankPdf(const QUrl &target)
 {
     if (anySaving()) {

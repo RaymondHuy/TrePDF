@@ -7,8 +7,9 @@
 > **Save As** on a copy when testing edits. Bug reports and contributions are welcome.
 
 TrePDF lets you read, edit, annotate, fill forms, and convert PDFs on your own
-computer. Document processing runs locally. Optional font and OCR-language
-downloads require an internet connection; they do not upload your PDF.
+computer. Document processing runs locally. Font and OCR-language downloads,
+website conversion and optional online HTML resources use the network.
+TrePDF does not upload your PDF for these operations.
 
 [Build from source](#build) · [Contribute](CONTRIBUTING.md) ·
 [Report a bug](https://github.com/RaymondHuy/TrePDF/issues) ·
@@ -25,11 +26,35 @@ downloads require an internet connection; they do not upload your PDF.
 | Organize | Insert/delete pages, merge PDFs, and split a PDF into separate files. |
 | Headers and footers | Add text, images, and page numbers, with page ranges and synchronization for supported objects. |
 | Protect | Add or change an opening password on eligible PDFs; add, update, or remove managed watermarks. |
-| Convert | Recognize scanned text with local OCR and export supported ruled tables to Excel (`.xlsx`). |
+| Convert | Recognize scanned text with local OCR, export supported ruled tables to Excel (`.xlsx`), and create a PDF from local HTML or a website on macOS. |
 
 Edits are staged as document drafts with Undo/Redo and Discard. Save and Save As
 persist supported changes and reopen the result. Each document tab keeps its own
 editing history and view state.
+
+On macOS, **Convert → HTML to PDF** works even with no PDF open.
+
+- **Local HTML file** opens an `.html` or `.htm` file offline by default.
+  To include relative images, CSS and fonts, select the folder containing the
+  HTML file. A separate option loads online images (including SVG), styles and
+  fonts. Those requests reach the servers referenced by the file. Local HTML
+  always runs with page scripts disabled.
+- **Website URL** accepts an HTTP or HTTPS address without credentials.
+  TrePDF uses a desktop viewport to keep the site's logo, top navigation
+  and footer visible when print styles hide them. Pinned menus appear once
+  at the top of the first page. The paper size and margins still control pagination.
+  JavaScript is off by default. Enable it for a trusted site if scripts generate
+  the content. Each conversion uses a temporary browsing session. Sign-in is
+  unsupported. Content that requires interaction or loads late may be missing.
+
+Choose the paper size, orientation, margins and PDF destination. WebKit uses the
+print layout. In regular CSS grids of image cards, TrePDF keeps each row of
+images and captions together. A row that fits on a fresh page moves there if
+the current page has too little space. Rows taller than a page and complex
+grids with spanning cells can still split.
+Printing backgrounds is available on macOS 13.3 and later.
+Loading and printing time out after 60 seconds. Cancelling before the final
+save leaves the destination unchanged.
 
 ### Beta limitations
 

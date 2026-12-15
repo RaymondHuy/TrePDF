@@ -95,7 +95,7 @@ AppWindow {
         || fontDownloadFailureLoader.active
         || signatureDialogLoader.active || setPasswordDialogLoader.active
         || watermarkDialogLoader.active || mergePdfDialogLoader.active || splitPdfDialogLoader.active
-        || fontSettingsDialogLoader.active
+        || fontSettingsDialogLoader.active || htmlDialogLoader.active
         || headerEntryNoticeLoader.active || openDialog.visible || newPdfDialog.visible
         || imageDialog.visible || headerImageDialog.visible || saveAsDialog.visible || excelExportDialog.visible
         || ocrOutputDialog.visible
@@ -1161,6 +1161,8 @@ AppWindow {
             return
 
         close.accepted = false
+        if (htmlDialogLoader.dialog && htmlDialogLoader.dialog.busy)
+            return
         if (pdfSplitController.busy) {
             //% "Splitting is still running. Please wait, or cancel it in the Split PDF window."
             showStatus(qsTrId("SplitPdfWaitBeforeClosing"))
@@ -1533,6 +1535,23 @@ AppWindow {
         }
     }
 
+    Loader {
+        id: htmlDialogLoader
+        objectName: "htmlDialogLoader"
+        active: false
+        readonly property HtmlToPdfDialog dialog: status === Loader.Ready ? item as HtmlToPdfDialog : null
+        sourceComponent: HtmlToPdfDialog {
+            theme: appTheme
+            documents: tabModel
+            onConverted: target => window.openFiles([target])
+            onClosed: htmlDialogLoader.active = false
+        }
+        onLoaded: {
+            if (dialog)
+                dialog.open()
+        }
+    }
+
     PDFMergeController {
         id: pdfMergeController
         objectName: "pdfMergeController"
@@ -1664,7 +1683,7 @@ AppWindow {
             && !window.activeFormDesignerController.textFieldFocused
             && !appRibbon.formsTabActive
             && !tabModel.anySaving
-            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active
+            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active && !htmlDialogLoader.active
             && !fontSettingsDialogLoader.active
         onActivated: window.requestUndo()
     }
@@ -1683,7 +1702,7 @@ AppWindow {
             && !window.activeFormDesignerController.textFieldFocused
             && !appRibbon.formsTabActive
             && !tabModel.anySaving
-            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active
+            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active && !htmlDialogLoader.active
             && !fontSettingsDialogLoader.active
         onActivated: window.requestRedo()
     }
@@ -1697,7 +1716,7 @@ AppWindow {
                 || (window.activeWorkspaceItem !== null
                     && window.activeWorkspaceItem.hasPendingHeaderPlacement))
             && !tabModel.anySaving && window.headerSaveRequest === null
-            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active
+            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active && !htmlDialogLoader.active
             && !fontSettingsDialogLoader.active
         onActivated: window.requestSave()
     }
@@ -1705,7 +1724,7 @@ AppWindow {
     Shortcut {
         sequences: [StandardKey.SaveAs]
         enabled: window.activeDocument.loaded && !tabModel.anySaving
-            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active
+            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active && !htmlDialogLoader.active
             && !fontSettingsDialogLoader.active
         onActivated: window.requestSaveAs()
     }
@@ -1713,7 +1732,7 @@ AppWindow {
     Shortcut {
         sequences: [StandardKey.Close]
         enabled: window.activeSession !== null && !tabModel.anySaving
-            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active
+            && !mergePdfDialogLoader.active && !splitPdfDialogLoader.active && !htmlDialogLoader.active
             && !fontSettingsDialogLoader.active
         onActivated: window.requestCloseSession(window.activeSession)
     }
@@ -2493,6 +2512,10 @@ AppWindow {
             onSaveAsRequested: window.requestSaveAs()
             onExcelExportRequested: window.requestExcelExport()
             onOcrRequested: window.showOCRPanel()
+            onHtmlToPdfRequested: {
+                if (Qt.platform.os === "osx" && !window.fileOpenBlocked && window.prepareActiveWorkspace())
+                    htmlDialogLoader.active = true
+            }
             onMergePdfRequested: window.requestMergePdf()
             onSplitPdfRequested: window.requestSplitPdf()
             onFontSettingsRequested: {

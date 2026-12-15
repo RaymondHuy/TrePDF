@@ -37,6 +37,7 @@ private slots:
     void filtersAndQueuesLocalPdfOpenRequests();
     void opensNativePdfRequestsThroughMainWindow();
     void createsBlankPdfFromEmptyWindow();
+    void convertsHtmlFromEmptyWindow();
     void opensDroppedPdfsWithoutLosingExistingDrafts();
     void focusesDocumentSearchWithStandardShortcut();
     void opensPdfDialogWithStandardShortcut();

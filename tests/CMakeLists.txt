@@ -103,6 +103,10 @@ qt_add_executable(trepdf_edit_controller_tests
     ../src/PDFOCRController.h
     ../src/PDFMergeController.cpp
     ../src/PDFMergeController.h
+    ../src/HtmlToPdfController.cpp
+    ../src/HtmlToPdfController.h
+    ${TREPDF_HTML_RENDERER}
+    ${TREPDF_HTML_DOWNLOAD}
     ../src/PDFSplitController.cpp
     ../src/PDFSplitController.h
     ../src/PDFTableExtractor.cpp
@@ -206,6 +210,8 @@ target_link_libraries(trepdf_edit_controller_tests
         Qt6::Network
         trepdf_font_archive
         ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
+        ${TREPDF_WEBKIT}
+        ${TREPDF_APPKIT}
         trepdf_password_writer
         trepdf_ocr_pipeline
         trepdf_ocr_languages
@@ -256,6 +262,34 @@ add_test(
 )
 
 if(APPLE AND NOT IOS)
+    set_source_files_properties(${TREPDF_HTML_RENDERER} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    qt_add_executable(trepdf_html_tests
+        tst_HtmlToPdf.cpp
+        ../src/HtmlToPdfController.cpp
+        ../src/HtmlToPdfController.h
+        ${TREPDF_HTML_RENDERER}
+        ${TREPDF_HTML_DOWNLOAD}
+        ${TREPDF_ATOMIC_SAVE_SOURCE}
+        ../src/PDFDocument.cpp
+        ../src/PDFDocument.h
+        ../src/PDFiumDocument.cpp
+    )
+    target_include_directories(trepdf_html_tests PRIVATE ../src)
+    target_link_libraries(trepdf_html_tests PRIVATE
+        ${TREPDF_WEBKIT} ${TREPDF_APPKIT} ${TREPDF_ATOMIC_SAVE_FRAMEWORK}
+        Qt6::Gui Qt6::Network Qt6::Qml Qt6::Test PDFium::PDFium
+    )
+    add_custom_command(TARGET trepdf_html_tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${TREPDF_TEST_PDFIUM_LIBRARY}"
+            "$<TARGET_FILE_DIR:trepdf_html_tests>/libpdfium.dylib"
+        COMMAND install_name_tool -change ./libpdfium.dylib
+            @loader_path/libpdfium.dylib "$<TARGET_FILE:trepdf_html_tests>"
+        VERBATIM
+    )
+    add_test(NAME HtmlToPdfTests COMMAND trepdf_html_tests)
+    set_tests_properties(HtmlToPdfTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa" TIMEOUT 90)
+
     find_program(TREPDF_SANDBOX_EXEC sandbox-exec)
     if(TREPDF_SANDBOX_EXEC)
         # Model a file-only grant for the two test destinations. Block both the

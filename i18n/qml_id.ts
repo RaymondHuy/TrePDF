@@ -5686,5 +5686,124 @@ PDF Anda tidak disimpan. Hasil edit Anda tetap dipertahankan.</translation>
         <source>Save the document in TrePDF before exporting it to Files.</source>
         <translation>Simpan dokumen di TrePDF sebelum mengekspornya ke File.</translation>
     </message>
+    <message id="HtmlToPdf">
+        <location filename="../src/Components/ExportRibbon.qml" line="84"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="34"/>
+        <source>HTML to PDF</source>
+        <translation>HTML ke PDF</translation>
+    </message>
+    <message id="HtmlOfflineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="217"/>
+        <source>Only local files are used. Scripts and online content are disabled.</source>
+        <translation>Hanya file lokal yang digunakan. Skrip dan konten online dinonaktifkan.</translation>
+    </message>
+    <message id="HtmlChooseFile">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="153"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="348"/>
+        <source>Choose HTML…</source>
+        <translation>Pilih HTML…</translation>
+    </message>
+    <message id="HtmlFileOption">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="113"/>
+        <source>Local HTML file</source>
+        <translation>File HTML lokal</translation>
+    </message>
+    <message id="HtmlIncludeAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="173"/>
+        <source>Include images, styles and fonts from the HTML folder</source>
+        <translation>Sertakan gambar, gaya, dan font dari folder HTML</translation>
+    </message>
+    <message id="HtmlOnlineAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="192"/>
+        <source>Load online images, styles and fonts</source>
+        <translation>Muat gambar, gaya, dan font dari internet</translation>
+    </message>
+    <message id="HtmlEnableScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
+        <source>Enable JavaScript for this website</source>
+        <translation>Aktifkan JavaScript untuk situs ini</translation>
+    </message>
+    <message id="HtmlInvalidAddress">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="209"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="125"/>
+        <source>Enter an HTTP or HTTPS URL without a username or password.</source>
+        <translation>Masukkan URL HTTP atau HTTPS tanpa nama pengguna atau kata sandi.</translation>
+    </message>
+    <message id="HtmlWebsiteHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="212"/>
+        <source>Use JavaScript only for websites you trust. Sign-in is not supported.</source>
+        <translation>Aktifkan JavaScript hanya untuk situs tepercaya. Login tidak didukung.</translation>
+    </message>
+    <message id="HtmlOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="215"/>
+        <source>Remote servers will receive requests for these resources. Scripts stay disabled.</source>
+        <translation>Server jarak jauh akan menerima permintaan untuk sumber daya ini. Skrip tetap dinonaktifkan.</translation>
+    </message>
+    <message id="HtmlPaperSize">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="232"/>
+        <source>Paper size</source>
+        <translation>Ukuran kertas</translation>
+    </message>
+    <message id="HtmlLetter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
+        <source>US Letter</source>
+        <translation>Letter AS</translation>
+    </message>
+    <message id="HtmlOrientation">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
+        <source>Orientation</source>
+        <translation>Orientasi</translation>
+    </message>
+    <message id="HtmlPortrait">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="258"/>
+        <source>Portrait</source>
+        <translation>Potret</translation>
+    </message>
+    <message id="HtmlLandscape">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="260"/>
+        <source>Landscape</source>
+        <translation>Lanskap</translation>
+    </message>
+    <message id="HtmlMargins">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="269"/>
+        <source>Margins (mm)</source>
+        <translation>Margin (mm)</translation>
+    </message>
+    <message id="HtmlPrintBackgrounds">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="290"/>
+        <source>Print backgrounds</source>
+        <translation>Cetak latar belakang</translation>
+    </message>
+    <message id="HtmlOpenAfter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="297"/>
+        <source>Open the PDF after conversion</source>
+        <translation>Buka PDF setelah konversi</translation>
+    </message>
+    <message id="HtmlFileFilter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="350"/>
+        <source>HTML files (*.html *.htm)</source>
+        <translation>File HTML (*.html *.htm)</translation>
+    </message>
+    <message id="HtmlFolderMismatch">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="356"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="151"/>
+        <source>Choose the folder containing the HTML file.</source>
+        <translation>Pilih folder yang berisi file HTML.</translation>
+    </message>
+    <message id="HtmlConversionFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="29"/>
+        <source>Could not convert this HTML file. Check the file and try again.</source>
+        <translation>File HTML ini tidak dapat dikonversi. Periksa file dan coba lagi.</translation>
+    </message>
+    <message id="HtmlTimeout">
+        <location filename="../src/HtmlToPdfController.cpp" line="86"/>
+        <source>Conversion timed out. Try again or choose a smaller page.</source>
+        <translation>Waktu konversi habis. Coba lagi atau pilih halaman yang lebih kecil.</translation>
+    </message>
+    <message id="HtmlWebsiteFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="209"/>
+        <source>Could not load this website. Check the URL and connection, then try again.</source>
+        <translation>Situs ini tidak dapat dimuat. Periksa URL dan koneksi, lalu coba lagi.</translation>
+    </message>
 </context>
 </TS>

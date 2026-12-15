@@ -5686,5 +5686,124 @@ PDF 未保存。您的编辑内容已保留。</translation>
         <source>Save the document in TrePDF before exporting it to Files.</source>
         <translation>导出到“文件”前，请先在 TrePDF 中保存文档。</translation>
     </message>
+    <message id="HtmlToPdf">
+        <location filename="../src/Components/ExportRibbon.qml" line="84"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="34"/>
+        <source>HTML to PDF</source>
+        <translation>HTML 转 PDF</translation>
+    </message>
+    <message id="HtmlOfflineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="217"/>
+        <source>Only local files are used. Scripts and online content are disabled.</source>
+        <translation>仅使用本地文件。已禁用脚本和在线内容。</translation>
+    </message>
+    <message id="HtmlChooseFile">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="153"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="348"/>
+        <source>Choose HTML…</source>
+        <translation>选择 HTML 文件…</translation>
+    </message>
+    <message id="HtmlFileOption">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="113"/>
+        <source>Local HTML file</source>
+        <translation>本地 HTML 文件</translation>
+    </message>
+    <message id="HtmlIncludeAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="173"/>
+        <source>Include images, styles and fonts from the HTML folder</source>
+        <translation>包含 HTML 文件夹中的图片、样式和字体</translation>
+    </message>
+    <message id="HtmlOnlineAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="192"/>
+        <source>Load online images, styles and fonts</source>
+        <translation>加载在线图片、样式和字体</translation>
+    </message>
+    <message id="HtmlEnableScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
+        <source>Enable JavaScript for this website</source>
+        <translation>为此网站启用 JavaScript</translation>
+    </message>
+    <message id="HtmlInvalidAddress">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="209"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="125"/>
+        <source>Enter an HTTP or HTTPS URL without a username or password.</source>
+        <translation>请输入不含用户名或密码的 HTTP 或 HTTPS 网址。</translation>
+    </message>
+    <message id="HtmlWebsiteHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="212"/>
+        <source>Use JavaScript only for websites you trust. Sign-in is not supported.</source>
+        <translation>仅为可信网站启用 JavaScript。不支持登录。</translation>
+    </message>
+    <message id="HtmlOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="215"/>
+        <source>Remote servers will receive requests for these resources. Scripts stay disabled.</source>
+        <translation>远程服务器将收到这些资源的请求。脚本仍处于禁用状态。</translation>
+    </message>
+    <message id="HtmlPaperSize">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="232"/>
+        <source>Paper size</source>
+        <translation>纸张大小</translation>
+    </message>
+    <message id="HtmlLetter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
+        <source>US Letter</source>
+        <translation>美国信纸</translation>
+    </message>
+    <message id="HtmlOrientation">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
+        <source>Orientation</source>
+        <translation>方向</translation>
+    </message>
+    <message id="HtmlPortrait">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="258"/>
+        <source>Portrait</source>
+        <translation>纵向</translation>
+    </message>
+    <message id="HtmlLandscape">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="260"/>
+        <source>Landscape</source>
+        <translation>横向</translation>
+    </message>
+    <message id="HtmlMargins">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="269"/>
+        <source>Margins (mm)</source>
+        <translation>页边距 (mm)</translation>
+    </message>
+    <message id="HtmlPrintBackgrounds">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="290"/>
+        <source>Print backgrounds</source>
+        <translation>打印背景</translation>
+    </message>
+    <message id="HtmlOpenAfter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="297"/>
+        <source>Open the PDF after conversion</source>
+        <translation>转换后打开 PDF</translation>
+    </message>
+    <message id="HtmlFileFilter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="350"/>
+        <source>HTML files (*.html *.htm)</source>
+        <translation>HTML 文件 (*.html *.htm)</translation>
+    </message>
+    <message id="HtmlFolderMismatch">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="356"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="151"/>
+        <source>Choose the folder containing the HTML file.</source>
+        <translation>请选择包含 HTML 文件的文件夹。</translation>
+    </message>
+    <message id="HtmlConversionFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="29"/>
+        <source>Could not convert this HTML file. Check the file and try again.</source>
+        <translation>无法转换此 HTML 文件。请检查文件并重试。</translation>
+    </message>
+    <message id="HtmlTimeout">
+        <location filename="../src/HtmlToPdfController.cpp" line="86"/>
+        <source>Conversion timed out. Try again or choose a smaller page.</source>
+        <translation>转换超时。请重试或选择较小的页面。</translation>
+    </message>
+    <message id="HtmlWebsiteFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="209"/>
+        <source>Could not load this website. Check the URL and connection, then try again.</source>
+        <translation>无法加载此网站。请检查网址和网络连接，然后重试。</translation>
+    </message>
 </context>
 </TS>

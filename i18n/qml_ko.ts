@@ -5686,5 +5686,124 @@ PDF가 저장되지 않았습니다. 편집 내용은 유지됩니다.</translat
         <source>Save the document in TrePDF before exporting it to Files.</source>
         <translation>파일로 내보내기 전에 TrePDF에서 문서를 저장하세요.</translation>
     </message>
+    <message id="HtmlToPdf">
+        <location filename="../src/Components/ExportRibbon.qml" line="84"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="34"/>
+        <source>HTML to PDF</source>
+        <translation>HTML을 PDF로 변환</translation>
+    </message>
+    <message id="HtmlOfflineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="217"/>
+        <source>Only local files are used. Scripts and online content are disabled.</source>
+        <translation>로컬 파일만 사용합니다. 스크립트와 온라인 콘텐츠는 비활성화됩니다.</translation>
+    </message>
+    <message id="HtmlChooseFile">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="153"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="348"/>
+        <source>Choose HTML…</source>
+        <translation>HTML 선택…</translation>
+    </message>
+    <message id="HtmlFileOption">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="113"/>
+        <source>Local HTML file</source>
+        <translation>로컬 HTML 파일</translation>
+    </message>
+    <message id="HtmlIncludeAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="173"/>
+        <source>Include images, styles and fonts from the HTML folder</source>
+        <translation>HTML 폴더의 이미지, 스타일 및 글꼴 포함</translation>
+    </message>
+    <message id="HtmlOnlineAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="192"/>
+        <source>Load online images, styles and fonts</source>
+        <translation>온라인 이미지, 스타일 및 글꼴 불러오기</translation>
+    </message>
+    <message id="HtmlEnableScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
+        <source>Enable JavaScript for this website</source>
+        <translation>이 웹사이트에서 JavaScript 사용</translation>
+    </message>
+    <message id="HtmlInvalidAddress">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="209"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="125"/>
+        <source>Enter an HTTP or HTTPS URL without a username or password.</source>
+        <translation>사용자 이름이나 암호가 없는 HTTP 또는 HTTPS URL을 입력하세요.</translation>
+    </message>
+    <message id="HtmlWebsiteHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="212"/>
+        <source>Use JavaScript only for websites you trust. Sign-in is not supported.</source>
+        <translation>신뢰할 수 있는 웹사이트에서만 JavaScript를 사용하세요. 로그인은 지원되지 않습니다.</translation>
+    </message>
+    <message id="HtmlOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="215"/>
+        <source>Remote servers will receive requests for these resources. Scripts stay disabled.</source>
+        <translation>원격 서버에 해당 리소스를 요청합니다. 스크립트는 계속 비활성화됩니다.</translation>
+    </message>
+    <message id="HtmlPaperSize">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="232"/>
+        <source>Paper size</source>
+        <translation>용지 크기</translation>
+    </message>
+    <message id="HtmlLetter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
+        <source>US Letter</source>
+        <translation>미국 레터</translation>
+    </message>
+    <message id="HtmlOrientation">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
+        <source>Orientation</source>
+        <translation>방향</translation>
+    </message>
+    <message id="HtmlPortrait">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="258"/>
+        <source>Portrait</source>
+        <translation>세로</translation>
+    </message>
+    <message id="HtmlLandscape">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="260"/>
+        <source>Landscape</source>
+        <translation>가로</translation>
+    </message>
+    <message id="HtmlMargins">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="269"/>
+        <source>Margins (mm)</source>
+        <translation>여백(mm)</translation>
+    </message>
+    <message id="HtmlPrintBackgrounds">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="290"/>
+        <source>Print backgrounds</source>
+        <translation>배경 인쇄</translation>
+    </message>
+    <message id="HtmlOpenAfter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="297"/>
+        <source>Open the PDF after conversion</source>
+        <translation>변환 후 PDF 열기</translation>
+    </message>
+    <message id="HtmlFileFilter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="350"/>
+        <source>HTML files (*.html *.htm)</source>
+        <translation>HTML 파일 (*.html *.htm)</translation>
+    </message>
+    <message id="HtmlFolderMismatch">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="356"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="151"/>
+        <source>Choose the folder containing the HTML file.</source>
+        <translation>HTML 파일이 있는 폴더를 선택하세요.</translation>
+    </message>
+    <message id="HtmlConversionFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="29"/>
+        <source>Could not convert this HTML file. Check the file and try again.</source>
+        <translation>이 HTML 파일을 변환할 수 없습니다. 파일을 확인한 후 다시 시도하세요.</translation>
+    </message>
+    <message id="HtmlTimeout">
+        <location filename="../src/HtmlToPdfController.cpp" line="86"/>
+        <source>Conversion timed out. Try again or choose a smaller page.</source>
+        <translation>변환 시간이 초과되었습니다. 다시 시도하거나 더 작은 페이지를 선택하세요.</translation>
+    </message>
+    <message id="HtmlWebsiteFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="209"/>
+        <source>Could not load this website. Check the URL and connection, then try again.</source>
+        <translation>웹사이트를 불러올 수 없습니다. URL과 연결을 확인하고 다시 시도하세요.</translation>
+    </message>
 </context>
 </TS>

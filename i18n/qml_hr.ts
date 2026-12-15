@@ -5645,5 +5645,124 @@ Hrvatski: Čč Ćć Đđ Šš Žž — 0123456789</translation>
         <source>Indonesian</source>
         <translation>Bahasa Indonesia</translation>
     </message>
+    <message id="HtmlToPdf">
+        <location filename="../src/Components/ExportRibbon.qml" line="84"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="34"/>
+        <source>HTML to PDF</source>
+        <translation>HTML u PDF</translation>
+    </message>
+    <message id="HtmlOfflineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="217"/>
+        <source>Only local files are used. Scripts and online content are disabled.</source>
+        <translation>Koriste se samo lokalne datoteke. Skripte i mrežni sadržaj su onemogućeni.</translation>
+    </message>
+    <message id="HtmlChooseFile">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="153"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="348"/>
+        <source>Choose HTML…</source>
+        <translation>Odaberi HTML…</translation>
+    </message>
+    <message id="HtmlFileOption">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="113"/>
+        <source>Local HTML file</source>
+        <translation>Lokalna HTML datoteka</translation>
+    </message>
+    <message id="HtmlIncludeAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="173"/>
+        <source>Include images, styles and fonts from the HTML folder</source>
+        <translation>Uključi slike, stilove i fontove iz mape HTML datoteke</translation>
+    </message>
+    <message id="HtmlOnlineAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="192"/>
+        <source>Load online images, styles and fonts</source>
+        <translation>Učitaj slike, stilove i fontove s interneta</translation>
+    </message>
+    <message id="HtmlEnableScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
+        <source>Enable JavaScript for this website</source>
+        <translation>Omogući JavaScript za ovu web-stranicu</translation>
+    </message>
+    <message id="HtmlInvalidAddress">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="209"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="125"/>
+        <source>Enter an HTTP or HTTPS URL without a username or password.</source>
+        <translation>Unesite HTTP ili HTTPS URL bez korisničkog imena i lozinke.</translation>
+    </message>
+    <message id="HtmlWebsiteHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="212"/>
+        <source>Use JavaScript only for websites you trust. Sign-in is not supported.</source>
+        <translation>Omogućite JavaScript samo za web-stranice kojima vjerujete. Prijava nije podržana.</translation>
+    </message>
+    <message id="HtmlOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="215"/>
+        <source>Remote servers will receive requests for these resources. Scripts stay disabled.</source>
+        <translation>Udaljeni poslužitelji primit će zahtjeve za ove resurse. Skripte ostaju onemogućene.</translation>
+    </message>
+    <message id="HtmlPaperSize">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="232"/>
+        <source>Paper size</source>
+        <translation>Veličina papira</translation>
+    </message>
+    <message id="HtmlLetter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
+        <source>US Letter</source>
+        <translation>US Letter</translation>
+    </message>
+    <message id="HtmlOrientation">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
+        <source>Orientation</source>
+        <translation>Usmjerenje</translation>
+    </message>
+    <message id="HtmlPortrait">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="258"/>
+        <source>Portrait</source>
+        <translation>Okomito</translation>
+    </message>
+    <message id="HtmlLandscape">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="260"/>
+        <source>Landscape</source>
+        <translation>Vodoravno</translation>
+    </message>
+    <message id="HtmlMargins">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="269"/>
+        <source>Margins (mm)</source>
+        <translation>Margine (mm)</translation>
+    </message>
+    <message id="HtmlPrintBackgrounds">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="290"/>
+        <source>Print backgrounds</source>
+        <translation>Ispiši pozadine</translation>
+    </message>
+    <message id="HtmlOpenAfter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="297"/>
+        <source>Open the PDF after conversion</source>
+        <translation>Otvori PDF nakon pretvorbe</translation>
+    </message>
+    <message id="HtmlFileFilter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="350"/>
+        <source>HTML files (*.html *.htm)</source>
+        <translation>HTML datoteke (*.html *.htm)</translation>
+    </message>
+    <message id="HtmlFolderMismatch">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="356"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="151"/>
+        <source>Choose the folder containing the HTML file.</source>
+        <translation>Odaberite mapu koja sadrži HTML datoteku.</translation>
+    </message>
+    <message id="HtmlConversionFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="29"/>
+        <source>Could not convert this HTML file. Check the file and try again.</source>
+        <translation>Ovu HTML datoteku nije moguće pretvoriti. Provjerite datoteku i pokušajte ponovno.</translation>
+    </message>
+    <message id="HtmlTimeout">
+        <location filename="../src/HtmlToPdfController.cpp" line="86"/>
+        <source>Conversion timed out. Try again or choose a smaller page.</source>
+        <translation>Isteklo je vrijeme za pretvorbu. Pokušajte ponovno ili odaberite manju stranicu.</translation>
+    </message>
+    <message id="HtmlWebsiteFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="209"/>
+        <source>Could not load this website. Check the URL and connection, then try again.</source>
+        <translation>Učitavanje web-stranice nije uspjelo. Provjerite URL i vezu pa pokušajte ponovno.</translation>
+    </message>
 </context>
 </TS>

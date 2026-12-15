@@ -5643,5 +5643,124 @@ Tiếng Việt: Nguyễn Ánh — 0123456789</source>
         <source>Indonesian</source>
         <translation>Bahasa Indonesia</translation>
     </message>
+    <message id="HtmlToPdf">
+        <location filename="../src/Components/ExportRibbon.qml" line="84"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="34"/>
+        <source>HTML to PDF</source>
+        <translation>HTML เป็น PDF</translation>
+    </message>
+    <message id="HtmlOfflineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="217"/>
+        <source>Only local files are used. Scripts and online content are disabled.</source>
+        <translation>ใช้เฉพาะไฟล์ในเครื่อง ปิดใช้งานสคริปต์และเนื้อหาออนไลน์</translation>
+    </message>
+    <message id="HtmlChooseFile">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="153"/>
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="348"/>
+        <source>Choose HTML…</source>
+        <translation>เลือกไฟล์ HTML…</translation>
+    </message>
+    <message id="HtmlFileOption">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="113"/>
+        <source>Local HTML file</source>
+        <translation>ไฟล์ HTML ในเครื่อง</translation>
+    </message>
+    <message id="HtmlIncludeAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="173"/>
+        <source>Include images, styles and fonts from the HTML folder</source>
+        <translation>รวมรูปภาพ สไตล์ และแบบอักษรจากโฟลเดอร์ HTML</translation>
+    </message>
+    <message id="HtmlOnlineAssets">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="192"/>
+        <source>Load online images, styles and fonts</source>
+        <translation>โหลดรูปภาพ สไตล์ และแบบอักษรจากอินเทอร์เน็ต</translation>
+    </message>
+    <message id="HtmlEnableScripts">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="201"/>
+        <source>Enable JavaScript for this website</source>
+        <translation>เปิดใช้ JavaScript สำหรับเว็บไซต์นี้</translation>
+    </message>
+    <message id="HtmlInvalidAddress">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="209"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="125"/>
+        <source>Enter an HTTP or HTTPS URL without a username or password.</source>
+        <translation>ป้อน URL แบบ HTTP หรือ HTTPS ที่ไม่มีชื่อผู้ใช้หรือรหัสผ่าน</translation>
+    </message>
+    <message id="HtmlWebsiteHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="212"/>
+        <source>Use JavaScript only for websites you trust. Sign-in is not supported.</source>
+        <translation>เปิดใช้ JavaScript เฉพาะกับเว็บไซต์ที่คุณเชื่อถือเท่านั้น ไม่รองรับการลงชื่อเข้าใช้</translation>
+    </message>
+    <message id="HtmlOnlineHint">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="215"/>
+        <source>Remote servers will receive requests for these resources. Scripts stay disabled.</source>
+        <translation>เซิร์ฟเวอร์ภายนอกจะได้รับคำขอทรัพยากรเหล่านี้ สคริปต์จะยังคงปิดอยู่</translation>
+    </message>
+    <message id="HtmlPaperSize">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="232"/>
+        <source>Paper size</source>
+        <translation>ขนาดกระดาษ</translation>
+    </message>
+    <message id="HtmlLetter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="241"/>
+        <source>US Letter</source>
+        <translation>US Letter</translation>
+    </message>
+    <message id="HtmlOrientation">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="249"/>
+        <source>Orientation</source>
+        <translation>แนวกระดาษ</translation>
+    </message>
+    <message id="HtmlPortrait">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="258"/>
+        <source>Portrait</source>
+        <translation>แนวตั้ง</translation>
+    </message>
+    <message id="HtmlLandscape">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="260"/>
+        <source>Landscape</source>
+        <translation>แนวนอน</translation>
+    </message>
+    <message id="HtmlMargins">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="269"/>
+        <source>Margins (mm)</source>
+        <translation>ระยะขอบ (มม.)</translation>
+    </message>
+    <message id="HtmlPrintBackgrounds">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="290"/>
+        <source>Print backgrounds</source>
+        <translation>พิมพ์พื้นหลัง</translation>
+    </message>
+    <message id="HtmlOpenAfter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="297"/>
+        <source>Open the PDF after conversion</source>
+        <translation>เปิด PDF หลังการแปลง</translation>
+    </message>
+    <message id="HtmlFileFilter">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="350"/>
+        <source>HTML files (*.html *.htm)</source>
+        <translation>ไฟล์ HTML (*.html *.htm)</translation>
+    </message>
+    <message id="HtmlFolderMismatch">
+        <location filename="../src/Components/HtmlToPdfDialog.qml" line="356"/>
+        <location filename="../src/HtmlToPdfController.cpp" line="151"/>
+        <source>Choose the folder containing the HTML file.</source>
+        <translation>เลือกโฟลเดอร์ที่มีไฟล์ HTML</translation>
+    </message>
+    <message id="HtmlConversionFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="29"/>
+        <source>Could not convert this HTML file. Check the file and try again.</source>
+        <translation>ไม่สามารถแปลงไฟล์ HTML นี้ได้ โปรดตรวจสอบไฟล์แล้วลองอีกครั้ง</translation>
+    </message>
+    <message id="HtmlTimeout">
+        <location filename="../src/HtmlToPdfController.cpp" line="86"/>
+        <source>Conversion timed out. Try again or choose a smaller page.</source>
+        <translation>หมดเวลาแปลงไฟล์ ลองอีกครั้งหรือเลือกหน้าเว็บที่เล็กกว่า</translation>
+    </message>
+    <message id="HtmlWebsiteFailed">
+        <location filename="../src/HtmlToPdfController.cpp" line="209"/>
+        <source>Could not load this website. Check the URL and connection, then try again.</source>
+        <translation>โหลดเว็บไซต์นี้ไม่ได้ ตรวจสอบ URL และการเชื่อมต่อแล้วลองอีกครั้ง</translation>
+    </message>
 </context>
 </TS>

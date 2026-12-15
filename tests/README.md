@@ -1,5 +1,22 @@
 # TrePDF tests
 
+On macOS, run `cmake-build-debug/tests/trepdf_html_tests` with the native Cocoa
+platform. It checks WebKit pagination, searchable Vietnamese text, paper size,
+local resource permissions and animated text and images. It also verifies that
+print-only hiding and paused or looping animations are respected. URL exports
+keep the site header, menu links and footer while local files follow the
+author's print styles. Tests cover narrow paper, fixed and sticky navigation,
+hidden items and article headers.
+The product grid tests vary the remaining page height and check that a short
+card moves with its taller neighbor, the last partial row stays together and
+rows that fit remain on the current page.
+A loopback HTTP server tests offline blocking,
+opt-in CSS, SVG and font requests, website redirects, JavaScript settings, invalid
+responses and cancellation. The tests do not need an external site.
+The main suite's `convertsHtmlFromEmptyWindow` checks the Convert ribbon, both
+source modes, URL validation and the destination guard. On Cocoa it also
+opens the result in a new tab.
+
 `trepdf_excel_export_tests` is a separate focused executable for table geometry,
 PDF-to-XLSX extraction, writer cleanup, literal cell data, atomic output,
 cancellation, and worker/controller lifecycle. Run it with

@@ -19,6 +19,7 @@ Flickable {
         (session && session.hasDrafts) || hasPendingPanelEdits
 
     signal exportRequested()
+    signal htmlToPdfRequested()
     signal ocrRequested()
 
     clip: true
@@ -64,6 +65,25 @@ Flickable {
                     if (root.controller)
                         root.controller.cancel()
                 }
+            }
+        }
+
+        RibbonGroup {
+            visible: Qt.platform.os === "osx"
+            theme: root.theme
+            //% "New PDF"
+            title: qsTrId("NewPdf")
+
+            RibbonButton {
+                objectName: "htmlToPdfButton"
+                theme: root.theme
+                requiresDocument: false
+                documentLoaded: false
+                enabled: !root.anySaving
+                //% "HTML to PDF"
+                text: qsTrId("HtmlToPdf")
+                iconSource: "../assets/icons/globe.svg"
+                onClicked: root.htmlToPdfRequested()
             }
         }
 

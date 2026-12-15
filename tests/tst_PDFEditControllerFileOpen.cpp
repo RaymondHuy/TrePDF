@@ -127,6 +127,80 @@ void PDFEditControllerTest::createsBlankPdfFromEmptyWindow()
     QCOMPARE(tabs->count(), 1);
 }
 
+void PDFEditControllerTest::convertsHtmlFromEmptyWindow()
+{
+    QVERIFY(registerQmlTestTypes(QFINDTESTDATA("../src/Components/AppTheme.qml")));
+    QQmlEngine engine;
+    QQmlComponent component(&engine, QUrl::fromLocalFile(QFINDTESTDATA("../src/Main.qml")));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root, qPrintable(component.errorString()));
+    QVERIFY(root->setProperty("allowWindowClose", true));
+    auto *tabs = root->findChild<PDFTabModel *>();
+    auto *ribbon = root->findChild<QObject *>(QStringLiteral("ribbonTabs"));
+    QVERIFY(tabs && ribbon);
+    QVERIFY(ribbon->setProperty("currentIndex", 6));
+    QQuickItem *button = nullptr;
+    QTRY_VERIFY((button = root->findChild<QQuickItem *>(QStringLiteral("htmlToPdfButton"))));
+#ifdef Q_OS_MACOS
+    QVERIFY(button->isVisible() && button->isEnabled());
+    QCOMPARE(tabs->count(), 0);
+    QVERIFY(!root->findChild<QObject *>(QStringLiteral("htmlToPdfDialog")));
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QPointer<QObject> dialog;
+    QTRY_VERIFY((dialog = root->findChild<QObject *>(QStringLiteral("htmlToPdfDialog"))));
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    QVERIFY(root->property("fileOpenBlocked").toBool());
+    auto *convert = dialog->findChild<QObject *>(QStringLiteral("convertHtmlButton"));
+    QVERIFY(convert && !convert->property("enabled").toBool());
+    auto *local = dialog->findChild<QObject *>(QStringLiteral("htmlFileOption"));
+    auto *web = dialog->findChild<QObject *>(QStringLiteral("htmlWebsiteOption"));
+    auto *url = dialog->findChild<QObject *>(QStringLiteral("htmlWebsiteUrl"));
+    auto *scripts = dialog->findChild<QObject *>(QStringLiteral("htmlEnableScripts"));
+    auto *online = dialog->findChild<QObject *>(QStringLiteral("htmlOnlineAssets"));
+    QVERIFY(local && web && url && scripts && online);
+    QVERIFY(local->property("checked").toBool());
+    QVERIFY(!online->property("checked").toBool() && !scripts->property("visible").toBool());
+    QVERIFY(web->setProperty("checked", true));
+    QVERIFY(url->property("visible").toBool() && !online->property("visible").toBool());
+    QVERIFY(!scripts->property("checked").toBool());
+    QVERIFY(url->setProperty("text", QStringLiteral("file:///tmp/foo.html")));
+    QVERIFY(!convert->property("enabled").toBool());
+    QVERIFY(url->setProperty("text", QStringLiteral("https://example.com")));
+    QVERIFY(convert->property("enabled").toBool());
+    QVERIFY(scripts->setProperty("checked", true));
+    QVERIFY(QMetaObject::invokeMethod(url, "textEdited"));
+    QVERIFY(!scripts->property("checked").toBool());
+    QVERIFY(local->setProperty("checked", true));
+    QVERIFY(!convert->property("enabled").toBool());
+    QVERIFY(!online->property("enabled").toBool());
+    QFile html(m_temporaryDirectory.filePath(QStringLiteral("document.html")));
+    QVERIFY(html.open(QIODevice::WriteOnly));
+    QVERIFY(html.write("<p>TrePDF HTML</p>") > 0);
+    html.close();
+    QVERIFY(dialog->setProperty("sourceFile", QUrl::fromLocalFile(html.fileName())));
+    QVERIFY(convert->property("enabled").toBool());
+    QVERIFY(online->property("enabled").toBool());
+    const QUrl output = QUrl::fromLocalFile(m_temporaryDirectory.filePath(QStringLiteral("from-html.pdf")));
+    const QUrl used = QUrl::fromLocalFile(m_temporaryDirectory.filePath(QStringLiteral("already-open.pdf")));
+    QVERIFY(tabs->createBlankPdf(used));
+    QVERIFY(QMetaObject::invokeMethod(dialog, "convertTo", Q_ARG(QUrl, used)));
+    QVERIFY(!dialog->property("errorText").toString().isEmpty());
+    QVERIFY(!dialog->property("busy").toBool());
+    if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
+        QVERIFY(QMetaObject::invokeMethod(dialog, "convertTo", Q_ARG(QUrl, output)));
+        QTRY_COMPARE_WITH_TIMEOUT(tabs->count(), 2, 15000);
+        QCOMPARE(tabs->currentSession()->document()->source(), canonicalUrl(output.toLocalFile()));
+        QVERIFY(!tabs->currentSession()->hasDrafts());
+    } else {
+        QVERIFY(QMetaObject::invokeMethod(dialog, "reject"));
+    }
+    QTRY_VERIFY(dialog.isNull());
+    QVERIFY(!root->property("fileOpenBlocked").toBool());
+#else
+    QVERIFY(!button->isVisible());
+#endif
+}
+
 void PDFEditControllerTest::opensNativePdfRequestsThroughMainWindow()
 {
     const QString plainPath = m_temporaryDirectory.filePath(QStringLiteral("native-open.pdf"));

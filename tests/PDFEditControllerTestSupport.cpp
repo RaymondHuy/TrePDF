@@ -2,6 +2,7 @@
 #include "OCRLanguageManager.h"
 #include "PDFFileOpenHandler.h"
 #include "PDFMergeController.h"
+#include "HtmlToPdfController.h"
 #include "PDFSplitController.h"
 #include "PDFOCRController.h"
 #include "ShearedTextSlices.h"
@@ -879,6 +880,7 @@ bool registerQmlTestTypes(const QString &themePath)
         && qmlRegisterType<PDFTextSelectionItem>(
                "TrePDF", 1, 0, "PDFTextSelectionItem") >= 0
         && qmlRegisterType<PDFMergeController>("TrePDF", 1, 0, "PDFMergeController") >= 0
+        && qmlRegisterType<HtmlToPdfController>("TrePDF", 1, 0, "HtmlToPdfController") >= 0
         && qmlRegisterType<PDFSplitController>("TrePDF", 1, 0, "PDFSplitController") >= 0
         && qmlRegisterType<PDFExcelExportController>(
                "TrePDF", 1, 0, "PDFExcelExportController") >= 0
