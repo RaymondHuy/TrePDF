@@ -293,8 +293,9 @@ the check uses Cocoa and `QSG_INFO=1` to log the packaged app's renderer
 without setting `QT_QUICK_BACKEND`. Windows and Linux use the offscreen
 platform with the software backend.
 It rejects early exits and common QML/plugin loading failures before archiving.
-The Windows job also runs `HtmlToPdfTests`. The startup check alone does not
-verify the backend used when launching the downloaded application.
+The startup check alone does not verify the backend used when launching the
+downloaded application. To run `HtmlToPdfTests` locally on Windows, see the
+[HTML to PDF instructions](windows-clion.md#html-to-pdf).
 
 ## macOS signing and notarization
 
