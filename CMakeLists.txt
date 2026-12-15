@@ -11,6 +11,7 @@ project(TrePDF
 )
 
 option(TREPDF_DEPLOY_RUNTIME "Install Qt, QML and PDF runtime dependencies for distribution" OFF)
+option(TREPDF_WINDOWS_SOFTWARE_RENDERING "Use the Qt Quick software renderer on Windows" OFF)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -194,6 +195,9 @@ if(WIN32)
     # Windows min/max macros conflict with standard C++ calls, including in
     # generated QML type registration and MOC sources.
     target_compile_definitions(trepdf PRIVATE NOMINMAX)
+    if(TREPDF_WINDOWS_SOFTWARE_RENDERING)
+        set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS TREPDF_WINDOWS_SOFTWARE_RENDERING)
+    endif()
 endif()
 
 if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

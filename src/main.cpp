@@ -8,10 +8,14 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QQuickWindow>
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+#ifdef TREPDF_WINDOWS_SOFTWARE_RENDERING
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+#endif
     auto *fileOpenHandler = new PDFFileOpenHandler(&app);
     app.installEventFilter(fileOpenHandler);
     auto *platformService = new PlatformService(fileOpenHandler, &app);

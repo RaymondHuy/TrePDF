@@ -128,6 +128,10 @@ folder directly, so there is no second package ZIP or archive checksum inside.
 GitHub's artifact download still wraps the folder in a ZIP. Keep all extracted
 libraries, plugins and resources together with the executable.
 
+The Windows job builds with `-DTREPDF_WINDOWS_SOFTWARE_RENDERING=ON`. The
+downloaded executable selects Qt Quick software rendering at startup, including
+when launched from Explorer. Local builds leave this option off by default.
+
 These packaging changes apply to new runs of the updated workflow. After pushing
 these changes, choose **Run workflow** and the updated branch. **Re-run jobs**
 on an older run uses that run's old workflow and retains its previous packaging.
@@ -280,10 +284,9 @@ produce ZIP packages.
 [`package_uat.py`](../scripts/ci/package_uat.py) launches the staged app from a
 temporary working directory with external Qt/library paths cleared and the
 software backend enabled (Cocoa on macOS, offscreen on Windows/Linux).
-It rejects early exits and common
-QML/plugin loading failures before archiving. This is a startup smoke check;
-`BUILD_TESTING=OFF` means the full feature test suite is not run. It does not
-replace native rendering or manual UAT.
+It rejects early exits and common QML/plugin loading failures before archiving.
+The Windows job also runs `HtmlToPdfTests`. The startup check alone does not
+verify the backend used when launching the downloaded application.
 
 ## macOS signing and notarization
 
